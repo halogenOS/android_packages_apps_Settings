@@ -25,4 +25,33 @@
         <item name="aboutVersionCardColor">@*android:color/materialColorSecondaryContainer</item>
         <item name="aboutVersionCardContentColor">@*android:color/materialColorOnSecondaryContainer</item>
     </style>
+
+    <!-- A switch of the LDAC bitrate dialog, its title and summary on the left -->
+    <style name="LdacBitrateSwitch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:minHeight">?android:attr/listPreferredItemHeightSmall</item>
+        <item name="android:textAppearance">?android:attr/textAppearanceListItem</item>
+    </style>
+
+    <!-- A small label of the LDAC bitrate dialog, such as the name of a rate family -->
+    <style name="LdacBitrateCaption">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">?android:attr/textAppearanceSmall</item>
+        <item name="android:textColor">@color/settingslib_materialColorOnSurfaceVariant</item>
+    </style>
+
+    <!-- A box of the LDAC bitrate dialog to type a bitrate in kbps in -->
+    <style name="LdacBitrateBox">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ems">4</item>
+        <item name="android:imeOptions">actionDone</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:inputType">number</item>
+        <item name="android:textAppearance">?android:attr/textAppearanceMedium</item>
+        <item name="android:visibility">gone</item>
+    </style>
 </resources>

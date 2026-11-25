@@ -75,4 +75,68 @@
     <string name="output_format_wired_headphones">Wired headphones</string>
     <!-- Output format page: name of the speaker of the phone [CHAR LIMIT=40] -->
     <string name="output_format_phone_speaker">Phone speaker</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: This dialog sets how many kilobits per second the phone sends to this headset over LDAC. [CHAR LIMIT=30] -->
+    <string name="bluetooth_ldac_bitrate_title">Bitrate</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Label of the main switch at the top. On: the encoder moves the bitrate by itself between a lowest and a highest value. Off: the encoder sends the value set below. [CHAR LIMIT=20] -->
+    <string name="bluetooth_ldac_bitrate_adaptive">Adaptive</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Title of the switch that chooses between moving the slider over four steps and moving it over every value. [CHAR LIMIT=30] -->
+    <string name="bluetooth_ldac_bitrate_granular_title">Granular selection</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Granular selection is on: the slider stops at every bitrate the codec can send over the link to this headset, and the value can be typed in a box. [CHAR LIMIT=50] -->
+    <string name="bluetooth_ldac_bitrate_granular_on_summary">The slider stops at every bitrate the link supports</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Granular selection is off: the slider stops only at the four steps marked by dots. [CHAR LIMIT=50] -->
+    <string name="bluetooth_ldac_bitrate_granular_off_summary">The slider stops at the marked bitrates only</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Title of the switch that ties together the value for 44.1 and 88.2 kHz playback and the value for 48 and 96 kHz playback, so one slider sets both. [CHAR LIMIT=30] -->
+    <string name="bluetooth_ldac_bitrate_sync_title">One slider for all rates</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: The switch is on: one slider sets the value for both sample rate families at the same time. [CHAR LIMIT=55] -->
+    <string name="bluetooth_ldac_bitrate_sync_on_summary">Both sample rate pairs move together</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: The switch is off: there is one slider for 44.1/88.2 kHz and one for 48/96 kHz. [CHAR LIMIT=55] -->
+    <string name="bluetooth_ldac_bitrate_sync_off_summary">Each sample rate pair has its own slider</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: The phone encodes LDAC in hardware offload, which accepts only three bitrates, so the slider has three steps and the user cannot turn on Granular selection. [CHAR LIMIT=55] -->
+    <string name="bluetooth_ldac_bitrate_offload_granular_summary">Hardware offload accepts only the marked steps</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: In hardware offload one level applies to both sample rate families, so the switch is on. [CHAR LIMIT=55] -->
+    <string name="bluetooth_ldac_bitrate_offload_sync_summary">Hardware offload sets one level for all sample rates</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: In hardware offload a change takes effect the next time playback starts on this headset. It does not take effect while the headset plays. [CHAR LIMIT=80] -->
+    <string name="bluetooth_ldac_bitrate_offload_note">The phone applies a change when playback starts again.</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Name of a sample rate family above the slider or value of that family, as the two rates with the unit. [CHAR LIMIT=20] -->
+    <string name="bluetooth_ldac_bitrate_family"><xliff:g id="rates" example="44.1/88.2">%1$s</xliff:g> kHz</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: The values of the two sample rate families shown together, 48/96 kHz first: slider ends, the synced link limit and the hardware offload level. [CHAR LIMIT=20] -->
+    <string name="bluetooth_ldac_bitrate_pair"><xliff:g id="first" example="1008">%1$s</xliff:g> / <xliff:g id="second" example="926">%2$s</xliff:g></string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: With Adaptive on: the lowest and the highest value of one slider, as a range. [CHAR LIMIT=20] -->
+    <string name="bluetooth_ldac_bitrate_range"><xliff:g id="lowest" example="330">%1$s</xliff:g> – <xliff:g id="highest" example="984">%2$s</xliff:g> kbps</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Small chip beside the family whose sample rate plays now, so the reader knows which slider acts on what they hear. [CHAR LIMIT=12] -->
+    <string name="bluetooth_ldac_bitrate_playing_family">Playing</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Label in the grey part of the slider past the wall: the highest bitrate the link to this headset supports; the slider cannot go past it. [CHAR LIMIT=22] -->
+    <string name="bluetooth_ldac_bitrate_link_limit">max <xliff:g id="limit" example="1008 / 926">%1$s</xliff:g></string>
+    <!-- Bluetooth device page, Audio quality row and LDAC Bitrate dialog: Lead-in of the line that shows what the encoder sends to this headset right now; the argument is the reading. [CHAR LIMIT=70] -->
+    <string name="bluetooth_ldac_bitrate_playing_now">Playing now <xliff:g id="reading" example="861 kbps · 48 kHz, Adaptive">%1$s</xliff:g></string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: A reading of the software encoder: the bitrate it sends and the sample rate it plays at. [CHAR LIMIT=30] -->
+    <string name="bluetooth_ldac_bitrate_reading"><xliff:g id="bitrate" example="1008 kbps">%1$s</xliff:g> · <xliff:g id="sample_rate" example="48">%2$s</xliff:g> kHz</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: The same reading while Adaptive moves the bitrate, marked so the reader knows the number changes by itself. [CHAR LIMIT=45] -->
+    <string name="bluetooth_ldac_bitrate_reading_adaptive"><xliff:g id="reading" example="861 kbps · 48 kHz">%1$s</xliff:g>, Adaptive</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: The headset plays from the hardware encoder: the level set for it (or Adaptive) and the sample rate; the hardware encoder does not report a live bitrate. [CHAR LIMIT=55] -->
+    <string name="bluetooth_ldac_bitrate_reading_offload">hardware offload · <xliff:g id="level" example="660 / 606 kbps">%1$s</xliff:g> · <xliff:g id="sample_rate" example="48">%2$s</xliff:g> kHz</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Shown as the reading while this headset is the active audio device but nothing plays, so the reading has not arrived yet. [CHAR LIMIT=45] -->
+    <string name="bluetooth_ldac_bitrate_not_playing">Nothing is playing</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Shown as the reading while another device is the active audio output; settings still apply to this headset. [CHAR LIMIT=55] -->
+    <string name="bluetooth_ldac_bitrate_not_active">Audio plays elsewhere; changes here still apply</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Shown as the reading when the Bluetooth app did not give a reading (it did not answer, or Bluetooth audio is not running). [CHAR LIMIT=60] -->
+    <string name="bluetooth_ldac_bitrate_no_reading">Bluetooth audio has not sent a reading to the phone.</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: The phone could not store or apply the change for this headset, for example because the headset disconnected; the dialog shows the setting as it was. [CHAR LIMIT=80] -->
+    <string name="bluetooth_ldac_bitrate_set_failed">The phone could not change the bitrate. Reconnect the headset and try again.</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Spoken name of a single-value slider: the bitrate for one sample rate family (or for both when synced). [CHAR LIMIT=60] -->
+    <string name="bluetooth_ldac_bitrate_slider_a11y">Bitrate for <xliff:g id="family" example="48/96 kHz">%1$s</xliff:g></string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Spoken name of the lower handle of a range slider with Adaptive on: the lowest bitrate Adaptive may use for that family. [CHAR LIMIT=60] -->
+    <string name="bluetooth_ldac_bitrate_lowest_a11y">Lowest bitrate for <xliff:g id="family" example="48/96 kHz">%1$s</xliff:g></string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Spoken name of the upper handle: the highest bitrate Adaptive may use for that family. [CHAR LIMIT=60] -->
+    <string name="bluetooth_ldac_bitrate_highest_a11y">Highest bitrate for <xliff:g id="family" example="48/96 kHz">%1$s</xliff:g></string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Spoken name of the number box beside a slider (Granular selection on) where a bitrate can be typed; a typed value snaps to the nearest bitrate the codec sends. [CHAR LIMIT=70] -->
+    <string name="bluetooth_ldac_bitrate_box_a11y">Bitrate input for <xliff:g id="family" example="48/96 kHz">%1$s</xliff:g></string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Spoken name of the (i) button: it opens information about how high a bitrate headsets play. [CHAR LIMIT=40] -->
+    <string name="bluetooth_ldac_bitrate_info_a11y">Bitrate limit information</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Title of the info dialog: the highest bitrate a headset can play. [CHAR LIMIT=40] -->
+    <string name="bluetooth_ldac_bitrate_info_title">Bitrate limit</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Body of the info dialog, opened from the (i) button while Granular selection is on. %1$s is the bitrate with unit at 48/96 kHz, %2$s the name of those sample rates, %3$s the bitrate with unit at 44.1/88.2 kHz, %4$s the name of those sample rates. [CHAR LIMIT=300] -->
+    <string name="bluetooth_ldac_bitrate_info_body">This headset may play only up to <xliff:g id="highest_48" example="1020 kbps">%1$s</xliff:g> at <xliff:g id="rates_48" example="48/96 kHz">%2$s</xliff:g> and <xliff:g id="highest_44" example="937 kbps">%3$s</xliff:g> at <xliff:g id="rates_44" example="44.1/88.2 kHz">%4$s</xliff:g>. Some headsets have stopped playing or crashed above those values.</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Spoken name of both sample rate families together, used as the family argument of the TalkBack names while Sync is on. [CHAR LIMIT=45] -->
+    <string name="bluetooth_ldac_bitrate_both_families_a11y"><xliff:g id="first" example="48/96 kHz">%1$s</xliff:g> and <xliff:g id="second" example="44.1/88.2 kHz">%2$s</xliff:g></string>
 </resources>

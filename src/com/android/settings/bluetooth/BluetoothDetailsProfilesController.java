@@ -480,8 +480,8 @@ public class BluetoothDetailsProfilesController extends BluetoothDetailsControll
     }
 
     /**
-     * Adds the audio quality row and the hardware offload row under the HD audio switch, after the
-     * A2DP switch was added.
+     * Adds the audio quality row, the LDAC bitrate row in its place for a headset on LDAC, and the
+     * hardware offload row under the HD audio switch, after the A2DP switch was added.
      */
     private void maybeAddAudioQualityPrefs(LocalBluetoothProfile profile) {
         if (!(profile instanceof A2dpProfile)) {
@@ -495,6 +495,10 @@ public class BluetoothDetailsProfilesController extends BluetoothDetailsControll
                 context, audioQualityClient, mCachedDevice.getDevice(), mFragment);
         audioQualityPref.setOrder(getProfileOrder(a2dp) + 2);
         mProfilesContainer.addPreference(audioQualityPref);
+        BluetoothLdacBitratePreference ldacBitratePref = new BluetoothLdacBitratePreference(
+                context, audioQualityClient, mCachedDevice.getDevice(), mFragment);
+        ldacBitratePref.setOrder(getProfileOrder(a2dp) + 2);
+        mProfilesContainer.addPreference(ldacBitratePref);
         BluetoothA2dpHardwareOffloadPreference hardwareOffloadPref =
                 new BluetoothA2dpHardwareOffloadPreference(context, audioQualityClient,
                         mCachedDevice.getDevice(), mFragment);

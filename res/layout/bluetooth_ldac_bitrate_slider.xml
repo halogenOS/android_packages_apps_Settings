@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The halogenOS Project -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- One slider of the LDAC bitrate dialog with the values of the rate families above it -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <include
+            android:id="@+id/bluetooth_ldac_bitrate_family_start"
+            layout="@layout/bluetooth_ldac_bitrate_family"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"/>
+
+        <include
+            android:id="@+id/bluetooth_ldac_bitrate_family_end"
+            layout="@layout/bluetooth_ldac_bitrate_family"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"/>
+
+    </LinearLayout>
+
+    <com.android.settings.bluetooth.LdacBitrateSlider
+        android:id="@+id/bluetooth_ldac_bitrate_slider"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/ldac_bitrate_slider_height"
+        android:focusable="true"
+        android:layoutDirection="ltr"/>
+
+</LinearLayout>
