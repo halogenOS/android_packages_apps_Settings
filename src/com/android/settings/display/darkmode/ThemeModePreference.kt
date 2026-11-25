@@ -5,6 +5,7 @@ package com.android.settings.display.darkmode
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.View
 import androidx.core.view.isInvisible
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
@@ -25,10 +26,16 @@ class ThemeModePreference @JvmOverloads constructor(context: Context, attrs: Att
             notifyChanged()
         }
 
+    var isApplying = false
+        set(value) {
+            field = value
+            notifyChanged()
+        }
+
     var onThemeModeClick: (ThemeMode) -> Unit = {}
 
     init {
-        widgetLayoutResource = ThemeModeR.layout.theme_mode_buttons
+        layoutResource = R.layout.theme_mode_preference
         isSelectable = false
     }
 
@@ -36,6 +43,7 @@ class ThemeModePreference @JvmOverloads constructor(context: Context, attrs: Att
         super.onBindViewHolder(holder)
         val group =
             holder.findViewById(ThemeModeR.id.theme_mode_buttons) as MaterialButtonToggleGroup
+        (holder.findViewById(ThemeModeR.id.theme_mode_progress) as View).isInvisible = !isApplying
         val state = state
         group.isInvisible = state == null
         if (state == null) return

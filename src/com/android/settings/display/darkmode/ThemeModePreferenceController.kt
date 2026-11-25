@@ -18,12 +18,13 @@ import com.android.settings.core.BasePreferenceController
 import com.android.settingslib.spa.flow.broadcastReceiverFlow
 import com.android.settingslib.thememode.OverlayManagerDimOverlay
 import com.android.settingslib.thememode.ThemeMode
+import com.android.settingslib.thememode.ThemeModeApplier
 import com.android.settingslib.thememode.ThemeModeFailure
 import com.android.settingslib.thememode.ThemeModeRepository
+import com.android.settingslib.thememode.ThemeModeResult
 import com.android.settingslib.thememode.UiModeManagerNightMode
 import com.android.settingslib.thememode.ui.messageId
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -35,7 +36,7 @@ class ThemeModePreferenceController(context: Context, key: String) :
     private val nightMode = UiModeManagerNightMode(context)
     private val themeModeRepository =
         ThemeModeRepository(nightMode, OverlayManagerDimOverlay(context))
-    private val themeModeFailure = MutableStateFlow<ThemeModeFailure?>(null)
+    private val themeModeApplier = ThemeModeApplier(::applyThemeMode)
     private lateinit var preference: ThemeModePreference
 
     override fun getAvailabilityStatus() = AVAILABLE
@@ -45,18 +46,20 @@ class ThemeModePreferenceController(context: Context, key: String) :
     override fun displayPreference(screen: PreferenceScreen) {
         super.displayPreference(screen)
         preference = screen.findPreference(preferenceKey)!!
-        preference.onThemeModeClick = ::applyThemeMode
+        preference.onThemeModeClick = themeModeApplier::request
     }
 
     override fun onViewCreated(viewLifecycleOwner: LifecycleOwner) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { themeModeApplier.applyRequestedModes() }
                 launch { themeModeRepository.state.collect { preference.state = it } }
+                launch { themeModeApplier.isApplying.collect { preference.isApplying = it } }
                 launch {
                     combine(
                             isPowerSaveModeFlow(),
                             nightMode.isActiveFlow,
-                            themeModeFailure,
+                            themeModeApplier.failure,
                             ::Triple,
                         )
                         .collect { (isPowerSaveMode, isNightMode, themeModeFailure) ->
@@ -87,11 +90,12 @@ class ThemeModePreferenceController(context: Context, key: String) :
             .map { mContext.isPowerSaveMode() }
             .onStart { emit(mContext.isPowerSaveMode()) }
 
-    private fun applyThemeMode(mode: ThemeMode) {
-        val failure = themeModeRepository.apply(mode) as? ThemeModeFailure
-        failure?.let { Log.w(TAG, "The system did not apply the theme mode $mode: $it") }
-        themeModeFailure.value = failure
-    }
+    private suspend fun applyThemeMode(mode: ThemeMode): ThemeModeResult =
+        themeModeRepository.apply(mode).also { result ->
+            (result as? ThemeModeFailure)?.let {
+                Log.w(TAG, "The system did not apply the theme mode $mode: $it")
+            }
+        }
 
     private companion object {
         const val TAG = "ThemeModePreferenceController"

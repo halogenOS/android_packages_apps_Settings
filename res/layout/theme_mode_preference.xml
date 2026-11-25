@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-FileCopyrightText: The halogenOS Project
+  SPDX-License-Identifier: Apache-2.0
+  -->
+<com.android.settingslib.widget.DrawableStateLinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    style="?expressivePreferenceRootLayoutStyle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:filterTouchesWhenObscured="false"
+    android:orientation="vertical"
+    android:theme="?expressivePreferenceTheme">
+
+    <com.android.settingslib.thememode.ui.TitleFirstControlsRow
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        settings:titleFirstControlsRowTitle="@android:id/title">
+
+        <TextView
+            android:id="@android:id/title"
+            style="?expressivePreferenceTextFrameTitleStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="@dimen/settingslib_expressive_space_small1"
+            android:layout_marginEnd="@dimen/settingslib_expressive_space_small1" />
+
+        <include
+            layout="@layout/theme_mode_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="@dimen/settingslib_expressive_space_extrasmall6" />
+    </com.android.settingslib.thememode.ui.TitleFirstControlsRow>
+
+    <TextView
+        android:id="@android:id/summary"
+        style="?expressivePreferenceTextFrameSummaryStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/settingslib_expressive_space_small1"
+        android:accessibilityLiveRegion="polite" />
+
+    <include layout="@layout/settingslib_expressive_preference_footer" />
+</com.android.settingslib.widget.DrawableStateLinearLayout>
