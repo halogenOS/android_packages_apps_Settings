@@ -20,8 +20,8 @@ import kotlinx.coroutines.Job
 /**
  * The Audio quality row of a headset on LDAC: the codec with the bitrate it plays at, and under it
  * the Playing now line, as the audio quality service of the Bluetooth app reports them for [device]
- * while [fragment] is started. The row opens [BluetoothLdacBitrateDialogFragment] and is shown only
- * while [device] uses LDAC.
+ * while [fragment] is started. The row opens [BluetoothLdacBitrateDialogFragment]. It shows only
+ * while [device] uses LDAC, or used LDAC at the last connection.
  */
 internal class BluetoothLdacBitratePreference(
     context: Context,

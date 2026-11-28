@@ -98,7 +98,10 @@ private class CodecCheckBoxes(
             checkBoxes.getValue(codec.codecType).apply {
                 isChecked = codec.isOffloaded
                 text =
-                    formatCodecLabel(codec.codecType, inUse = codec.codecType == quality.codecType)
+                    formatCodecLabel(
+                        codec.codecType,
+                        inUse = quality.isConnected && codec.codecType == quality.codecType,
+                    )
             }
         }
     }

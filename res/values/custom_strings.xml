@@ -153,4 +153,6 @@
     <string name="bluetooth_send_link_congested">Congested</string>
     <!-- Bluetooth device page, LDAC Bitrate dialog: Caption at the end of the link line: the stretch of time the queue and link values cover; the argument is its length with unit. [CHAR LIMIT=20] -->
     <string name="bluetooth_send_reading_window">last <xliff:g id="length" example="0.5 s">%1$s</xliff:g></string>
+    <!-- Bluetooth device page, Audio quality row and LDAC Bitrate dialog: State in the Playing now slot while the paired headset is not connected. Says the headset is not connected and that changes made here apply when it connects. [CHAR LIMIT=80] -->
+    <string name="bluetooth_audio_quality_not_connected">Not connected. Changes here apply when this headset connects</string>
 </resources>

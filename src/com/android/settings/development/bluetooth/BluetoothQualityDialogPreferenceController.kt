@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceScreen
+import com.android.bluetooth.audioquality.aidl.AudioQuality
 import com.android.bluetooth.audioquality.aidl.LdacBitrate
 import com.android.bluetooth.audioquality.aidl.LdacFrameLength
 import com.android.bluetooth.audioquality.aidl.LdacOffloadLevel
@@ -116,7 +117,9 @@ internal class BluetoothQualityDialogPreferenceController(
             .flatMapLatest { device ->
                 device?.let {
                     audioQualityClient.qualityFlow(device).map { quality ->
-                        quality?.ldac?.let { ActiveHeadsetLdacQuality(device, it) }
+                        quality?.takeIf(AudioQuality::isConnected)?.ldac?.let {
+                            ActiveHeadsetLdacQuality(device, it)
+                        }
                     }
                 } ?: flowOf(null)
             }

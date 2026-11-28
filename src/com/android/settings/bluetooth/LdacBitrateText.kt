@@ -33,7 +33,8 @@ internal val LdacQuality.playingRateFamily: LdacRateFamily?
             is EncoderBitrateReading.EncodedInHardware -> reading.rateFamily
             EncoderBitrateReading.NotActiveDevice,
             EncoderBitrateReading.UnsupportedByCodec,
-            EncoderBitrateReading.NoPacketSent -> null
+            EncoderBitrateReading.NoPacketSent,
+            EncoderBitrateReading.NotConnected -> null
         }
 
 /** The sample rates the dialog names a family by, lowest first. */
@@ -127,6 +128,8 @@ internal fun LdacQuality.formatPlayingNow(context: Context): CharSequence =
             )
         EncoderBitrateReading.UnsupportedByCodec ->
             context.getString(R.string.bluetooth_ldac_bitrate_no_reading)
+        EncoderBitrateReading.NotConnected ->
+            context.getString(R.string.bluetooth_audio_quality_not_connected)
     }
 
 /** [text] after a dot in [dotColor], the dot that marks a live state in the dialog. */
