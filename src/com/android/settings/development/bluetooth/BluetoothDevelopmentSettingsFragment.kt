@@ -201,7 +201,7 @@ class BluetoothDevelopmentSettingsFragment :
                     lifecycle,
                     a2dpConfigStore,
                 ),
-                BluetoothQualityDialogPreferenceController(context, lifecycle, a2dpConfigStore),
+                BluetoothQualityDialogPreferenceController(context, lifecycle, fragment),
                 BluetoothChannelModeDialogPreferenceController(context, lifecycle, a2dpConfigStore),
                 BluetoothHDAudioPreferenceController(context, lifecycle, a2dpConfigStore, fragment),
             )
