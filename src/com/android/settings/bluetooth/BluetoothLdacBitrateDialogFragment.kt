@@ -52,6 +52,7 @@ internal class BluetoothLdacBitrateDialogFragment : DialogFragment() {
                 latestBitrateRequest.trySend(it).getOrThrow()
             }
         form = shownForm
+        val sendQueueLines = SendQueueLines(content)
         page.lifecycleScope.launch {
             for (bitrate in latestBitrateRequest) {
                 val result = audioQualityClient.setLdacBitrate(device, bitrate)
@@ -63,7 +64,12 @@ internal class BluetoothLdacBitrateDialogFragment : DialogFragment() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                audioQualityClient.qualityFlow(device).collect { shownForm.show(it?.ldac) }
+                launch {
+                    audioQualityClient.qualityFlow(device).collect { shownForm.show(it?.ldac) }
+                }
+                launch {
+                    audioQualityClient.sendQueueFlow(device).collect { sendQueueLines.show(it) }
+                }
             }
         }
         return AlertDialog.Builder(context)

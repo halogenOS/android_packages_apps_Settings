@@ -139,4 +139,18 @@
     <string name="bluetooth_ldac_bitrate_info_body">This headset may play only up to <xliff:g id="highest_48" example="1020 kbps">%1$s</xliff:g> at <xliff:g id="rates_48" example="48/96 kHz">%2$s</xliff:g> and <xliff:g id="highest_44" example="937 kbps">%3$s</xliff:g> at <xliff:g id="rates_44" example="44.1/88.2 kHz">%4$s</xliff:g>. Some headsets have stopped playing or crashed above those values.</string>
     <!-- Bluetooth device page, LDAC Bitrate dialog: Spoken name of both sample rate families together, used as the family argument of the TalkBack names while Sync is on. [CHAR LIMIT=45] -->
     <string name="bluetooth_ldac_bitrate_both_families_a11y"><xliff:g id="first" example="48/96 kHz">%1$s</xliff:g> and <xliff:g id="second" example="44.1/88.2 kHz">%2$s</xliff:g></string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog, send queue lines below Playing now: Label of the line whose meter shows how full the queue of packets to this headset got: the audio packets in the phone that are still to be sent. [CHAR LIMIT=16] -->
+    <string name="bluetooth_send_queue_label">Queue</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Value beside the queue meter: the peak number of packets that waited at one moment during the reading, and the number at which the queue overflows. [CHAR LIMIT=36] -->
+    <string name="bluetooth_send_queue_fill">peak <xliff:g id="waiting" example="17">%1$s</xliff:g> of <xliff:g id="holds" example="28">%2$s</xliff:g> packets</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Value beside the queue meter when the phone lost packets during the reading: same shape as bluetooth_send_queue_fill with the loss state added. [CHAR LIMIT=40] -->
+    <string name="bluetooth_send_queue_dropped">dropped · peak <xliff:g id="waiting" example="28">%1$s</xliff:g> of <xliff:g id="holds" example="28">%2$s</xliff:g> packets</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Label of the line that says whether the Bluetooth link to this headset takes the packets as fast as the phone sends them. [CHAR LIMIT=16] -->
+    <string name="bluetooth_send_link_label">Link</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: State on the link line: the link took every packet the phone sent during the reading. [CHAR LIMIT=20] -->
+    <string name="bluetooth_send_link_clear">Flowing</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: State on the link line: the link held packets back in the phone during the reading. [CHAR LIMIT=20] -->
+    <string name="bluetooth_send_link_congested">Congested</string>
+    <!-- Bluetooth device page, LDAC Bitrate dialog: Caption at the end of the link line: the stretch of time the queue and link values cover; the argument is its length with unit. [CHAR LIMIT=20] -->
+    <string name="bluetooth_send_reading_window">last <xliff:g id="length" example="0.5 s">%1$s</xliff:g></string>
 </resources>

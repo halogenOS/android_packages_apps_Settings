@@ -7,6 +7,7 @@ package com.android.settings.bluetooth
 
 import android.content.Context
 import android.text.style.BulletSpan
+import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
@@ -107,26 +108,14 @@ internal fun LdacSliderSelection.formatHandleNames(
 internal fun LdacQuality.formatPlayingNow(context: Context): CharSequence =
     when (val reading = encoderBitrate) {
         is EncoderBitrateReading.Running ->
-            buildSpannedString {
-                inSpans(
-                    BulletSpan(
-                        context.resources.getDimensionPixelSize(
-                            R.dimen.ldac_bitrate_playing_dot_gap
-                        ),
-                        context.getColor(ThemeR.color.settingslib_materialColorPrimary),
-                        context.resources.getDimensionPixelSize(
-                            R.dimen.ldac_bitrate_playing_dot_radius
-                        ),
-                    )
-                ) {
-                    append(
-                        context.getString(
-                            R.string.bluetooth_ldac_bitrate_playing_now,
-                            reading.format(context, isAdaptive = bitrate.adaptive),
-                        )
-                    )
-                }
-            }
+            formatWithDot(
+                context,
+                ThemeR.color.settingslib_materialColorPrimary,
+                context.getString(
+                    R.string.bluetooth_ldac_bitrate_playing_now,
+                    reading.format(context, isAdaptive = bitrate.adaptive),
+                ),
+            )
         EncoderBitrateReading.NoPacketSent ->
             context.getString(R.string.bluetooth_ldac_bitrate_not_playing)
         EncoderBitrateReading.NotActiveDevice ->
@@ -139,6 +128,23 @@ internal fun LdacQuality.formatPlayingNow(context: Context): CharSequence =
         EncoderBitrateReading.UnsupportedByCodec ->
             context.getString(R.string.bluetooth_ldac_bitrate_no_reading)
     }
+
+/** [text] after a dot in [dotColor], the dot that marks a live state in the dialog. */
+internal fun formatWithDot(
+    context: Context,
+    @ColorRes dotColor: Int,
+    text: CharSequence,
+): CharSequence = buildSpannedString {
+    inSpans(
+        BulletSpan(
+            context.resources.getDimensionPixelSize(R.dimen.ldac_bitrate_playing_dot_gap),
+            context.getColor(dotColor),
+            context.resources.getDimensionPixelSize(R.dimen.ldac_bitrate_playing_dot_radius),
+        )
+    ) {
+        append(text)
+    }
+}
 
 private fun EncoderBitrateReading.EncodedInHardware.format(
     context: Context,
