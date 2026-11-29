@@ -42,15 +42,21 @@ public class DreamUtils {
                         : R.array.when_to_start_screensaver_values_no_battery);
     }
 
+    /** Returns the when-to-dream options the device offers. */
     public static int[] getWhenToDreamOptions(Resources resources) {
-        String[] keys = getWhenToDreamKeys(resources);
-        int[] options = new int[keys.length];
+        return Arrays.stream(getWhenToDreamKeys(resources))
+                .filter(key -> isWhenToDreamOffered(resources, key))
+                .mapToInt(DreamSettings::getSettingFromPrefKey)
+                .toArray();
+    }
 
-        for (int i = options.length - 1; i >= 0; --i) {
-            options[i] = DreamSettings.getSettingFromPrefKey(keys[i]);
-        }
-
-        return options;
+    /**
+     * Whether the device offers the when-to-dream option with this key. Starting while postured
+     * is offered where config_posturing_supported says the device detects posture.
+     */
+    static boolean isWhenToDreamOffered(Resources resources, String key) {
+        return !DreamSettings.WHILE_POSTURED_ONLY.equals(key)
+                || resources.getBoolean(R.bool.config_posturing_supported);
     }
 
     /**

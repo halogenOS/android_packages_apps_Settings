@@ -1157,6 +1157,7 @@
     <string-array name="when_to_start_screensaver_entries_no_battery" translatable="false">
         <item>@string/screensaver_settings_summary_sleep</item>
         <item>@string/screensaver_settings_summary_dock_and_charging</item>
+        <item>@string/screensaver_settings_summary_postured_and_charging</item>
     </string-array>
 
     <!-- Values for screensaver "When to start" for devices that do not support screensavers
@@ -1164,18 +1165,21 @@
     <string-array name="when_to_start_screensaver_values_no_battery" translatable="false">
         <item>while_charging_only</item>
         <item>while_docked_only</item>
+        <item>while_postured_only</item>
     </string-array>
 
     <string-array name="when_to_start_screensaver_entries" translatable="false">
         <item>@string/screensaver_settings_summary_sleep</item>
         <item>@string/screensaver_settings_summary_dock</item>
         <item>@string/screensaver_settings_summary_either_long</item>
+        <item>@string/screensaver_settings_summary_postured</item>
     </string-array>
 
     <string-array name="when_to_start_screensaver_values" translatable="false">
         <item>while_charging_only</item>
         <item>while_docked_only</item>
         <item>either_charging_or_docked</item>
+        <item>while_postured_only</item>
     </string-array>
 
     <string-array name="when_to_start_hubmode_entries" translatable="false">
