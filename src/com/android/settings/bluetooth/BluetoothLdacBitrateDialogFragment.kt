@@ -48,7 +48,11 @@ internal class BluetoothLdacBitrateDialogFragment : DialogFragment() {
         val title = inflater.inflate(R.layout.bluetooth_ldac_bitrate_dialog_title, null)
         val content = inflater.inflate(R.layout.bluetooth_ldac_bitrate_dialog, null)
         val shownForm =
-            LdacBitrateForm(content, title.requireViewById(R.id.bluetooth_ldac_bitrate_info)) {
+            LdacBitrateForm(
+                content,
+                title.requireViewById(R.id.bluetooth_ldac_bitrate_info),
+                lifecycleScope,
+            ) {
                 latestBitrateRequest.trySend(it).getOrThrow()
             }
         form = shownForm

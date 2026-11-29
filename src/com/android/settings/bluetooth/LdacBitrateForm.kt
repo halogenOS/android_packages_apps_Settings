@@ -21,6 +21,7 @@ import com.android.bluetooth.audioquality.aidl.LdacRateFamily
 import com.android.settings.R
 import com.android.settingslib.bluetooth.audioquality.formatLabel
 import com.android.settingslib.widget.MainSwitchBar
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * The bitrate the user requested last, which the dialog shows in place of the reported setting
@@ -40,9 +41,11 @@ private data class RequestedBitrate(val bitrate: LdacBitrate, val isStored: Bool
 internal class LdacBitrateForm(
     content: View,
     private val infoButton: View,
+    scope: CoroutineScope,
     private val requestBitrate: (LdacBitrate) -> Unit,
 ) {
     private val context = content.context
+    private val typingPause = TypingPause(scope)
     private val form: View = content.requireViewById(R.id.bluetooth_ldac_bitrate_form)
     private val adaptiveBar: MainSwitchBar =
         content.requireViewById(R.id.bluetooth_ldac_bitrate_adaptive)
@@ -53,9 +56,10 @@ internal class LdacBitrateForm(
     private val sliders: View = content.requireViewById(R.id.bluetooth_ldac_bitrate_sliders)
     private val sliderSections =
         listOf(R.id.bluetooth_ldac_bitrate_first_slider, R.id.bluetooth_ldac_bitrate_second_slider)
-            .map { id ->
-                LdacBitrateSliderSection(content.requireViewById(id)) { families, selection ->
-                    change { withSelection(families.columns, selection) }
+            .map { content.requireViewById<View>(it) }
+            .map {
+                LdacBitrateSliderSection(it, typingPause) { families, chosen ->
+                    change { withSelection(families.columns, chosen) }
                 }
             }
     private val scaleStart: TextView =
@@ -67,7 +71,6 @@ internal class LdacBitrateForm(
         content.requireViewById(R.id.bluetooth_ldac_bitrate_playing_now)
     private val setFailed: View = content.requireViewById(R.id.bluetooth_ldac_bitrate_set_failed)
 
-    /** The last LDAC quality reported for the headset. */
     private var reported: LdacQuality? = null
 
     private var requested: RequestedBitrate? = null
@@ -130,7 +133,6 @@ internal class LdacBitrateForm(
         showSetting()
     }
 
-    /** Sends the text of the box the user types in, if one has focus. */
     fun commitTypedValue() = sliderSections.forEach { it.commitTypedValue() }
 
     /**
