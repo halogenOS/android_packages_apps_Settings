@@ -88,11 +88,8 @@ class DreamSettingsApiScreen :
 
         override suspend fun getOptions(context: Context): List<Pair<SafetyAnnotated<Int>, SafetyAnnotated<String>>> {
             val validValues = DreamUtils.getWhenToDreamOptions(context.resources).toSet()
-            val posturingSupported =
-                context.resources.getBoolean(R.bool.config_posturing_supported)
             return WhenToDream.entries
                 .filter { it.asApiValue in validValues }
-                .filter { it != WhenToDream.WHILE_POSTURED || posturingSupported }
                 .map { it.asApiValue.safe() to context.getString(it.purpose).safe() }
         }
 
