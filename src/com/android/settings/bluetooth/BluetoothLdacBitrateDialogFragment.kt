@@ -68,6 +68,11 @@ internal class BluetoothLdacBitrateDialogFragment : DialogFragment() {
                     audioQualityClient.qualityFlow(device).collect { shownForm.show(it?.ldac) }
                 }
                 launch {
+                    audioQualityClient.encoderBitrateFlow(device).collect {
+                        shownForm.showReading(it)
+                    }
+                }
+                launch {
                     audioQualityClient.sendQueueFlow(device).collect { sendQueueLines.show(it) }
                 }
             }

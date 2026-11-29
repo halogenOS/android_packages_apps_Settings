@@ -16,6 +16,7 @@ import com.android.bluetooth.audioquality.aidl.EncoderBitrateReading
 import com.android.bluetooth.audioquality.aidl.LdacBitrateScale
 import com.android.bluetooth.audioquality.aidl.LdacFrameLength
 import com.android.bluetooth.audioquality.aidl.LdacQuality
+import com.android.bluetooth.audioquality.aidl.LdacRangeEnd
 import com.android.bluetooth.audioquality.aidl.LdacRateFamily
 import com.android.settings.R
 import com.android.settingslib.bluetooth.audioquality.formatLabel
@@ -24,18 +25,6 @@ import com.android.settingslib.widget.theme.R as ThemeR
 import java.text.NumberFormat
 
 private const val HERTZ_PER_KILOHERTZ = 1000.0
-
-/** The rate family of the stream the phone encodes for the headset, or null while none plays. */
-internal val LdacQuality.playingRateFamily: LdacRateFamily?
-    get() =
-        when (val reading = encoderBitrate) {
-            is EncoderBitrateReading.Running -> reading.rateFamily
-            is EncoderBitrateReading.EncodedInHardware -> reading.rateFamily
-            EncoderBitrateReading.NotActiveDevice,
-            EncoderBitrateReading.UnsupportedByCodec,
-            EncoderBitrateReading.NoPacketSent,
-            EncoderBitrateReading.NotConnected -> null
-        }
 
 /** The sample rates the dialog names a family by, lowest first. */
 private val LdacRateFamily.namedSampleRatesHz: List<Int>
@@ -85,29 +74,36 @@ internal fun LdacBitrateScale.formatKbpsNumbers(
     }
 
 /**
- * The spoken names of the handles of this selection for [family], with [singleHandleName] for the
- * one handle of a single value.
+ * The spoken name of each handle of this selection for [family], with [singleHandleName] for
+ * [LdacSliderHandle.Single].
  */
 internal fun LdacSliderSelection.formatHandleNames(
     context: Context,
     family: String,
     @StringRes singleHandleName: Int,
-): List<String> =
-    when (this) {
-        is LdacSliderSelection.Single -> listOf(singleHandleName)
-        is LdacSliderSelection.Range ->
-            listOf(
-                R.string.bluetooth_ldac_bitrate_lowest_a11y,
-                R.string.bluetooth_ldac_bitrate_highest_a11y,
-            )
-    }.map { context.getString(it, family) }
+): Map<LdacSliderHandle, String> =
+    handles.keys.associateWith { handle ->
+        val name =
+            when (handle) {
+                LdacSliderHandle.Single -> singleHandleName
+                is LdacSliderHandle.RangeEnd ->
+                    when (handle.end) {
+                        LdacRangeEnd.LOWEST -> R.string.bluetooth_ldac_bitrate_lowest_a11y
+                        LdacRangeEnd.HIGHEST -> R.string.bluetooth_ldac_bitrate_highest_a11y
+                    }
+            }
+        context.getString(name, family)
+    }
 
 /**
- * The line that shows what the encoder sends to the headset now, with a dot while it plays, or why
- * the reading is unavailable.
+ * The line that shows the bitrate in [reading], with a dot while it plays, or why the reading is
+ * unavailable.
  */
-internal fun LdacQuality.formatPlayingNow(context: Context): CharSequence =
-    when (val reading = encoderBitrate) {
+internal fun LdacQuality.formatPlayingNow(
+    context: Context,
+    reading: EncoderBitrateReading?,
+): CharSequence =
+    when (reading) {
         is EncoderBitrateReading.Running ->
             formatWithDot(
                 context,
@@ -126,8 +122,8 @@ internal fun LdacQuality.formatPlayingNow(context: Context): CharSequence =
                 R.string.bluetooth_ldac_bitrate_playing_now,
                 reading.format(context, scale),
             )
-        EncoderBitrateReading.UnsupportedByCodec ->
-            context.getString(R.string.bluetooth_ldac_bitrate_no_reading)
+        EncoderBitrateReading.UnsupportedByCodec,
+        null -> context.getString(R.string.bluetooth_ldac_bitrate_no_reading)
         EncoderBitrateReading.NotConnected ->
             context.getString(R.string.bluetooth_audio_quality_not_connected)
     }

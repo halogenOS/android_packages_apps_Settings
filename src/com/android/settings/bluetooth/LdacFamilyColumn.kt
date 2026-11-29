@@ -36,7 +36,8 @@ internal enum class FamilyColumnLayout(val orientation: Int) {
 internal class LdacFamilyColumn(
     private val root: LinearLayout,
     gravity: Int,
-    private val onBoxCommitted: (family: LdacRateFamily, handle: Int, text: CharSequence) -> Unit,
+    private val onBoxCommitted:
+        (family: LdacRateFamily, handle: LdacSliderHandle, text: CharSequence) -> Unit,
 ) {
     private val context = root.context
     private val name: TextView = root.requireViewById(R.id.bluetooth_ldac_bitrate_family_name)
@@ -54,12 +55,18 @@ internal class LdacFamilyColumn(
     /** The family the column shows, from the last [show]. */
     private var family: LdacRateFamily? = null
 
-    /** The index of the handle whose box the user types in, or null while no box has focus. */
-    private var typedHandle: Int? = null
+    private var layout: FamilyColumnLayout? = null
+
+    private var playingRateFamily: LdacRateFamily? = null
+
+    private var boxHandles: Map<Int, LdacSliderHandle> = emptyMap()
+
+    /** The box the user types in, or null while no box has focus. */
+    private var typedBox: TypedBox? = null
 
     init {
         root.gravity = gravity
-        boxes.forEachIndexed { handle, box ->
+        boxes.forEachIndexed { slot, box ->
             box.setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_DONE) {
                     box.clearFocus()
@@ -68,11 +75,11 @@ internal class LdacFamilyColumn(
             }
             box.setOnFocusChangeListener { _, hasFocus ->
                 if (hasFocus) {
-                    typedHandle = handle
+                    typedBox = boxHandles[slot]?.let { TypedBox(box, it) }
                 } else if (box.isShown) {
                     commitTypedValue()
                 } else {
-                    typedHandle = null
+                    typedBox = null
                 }
             }
         }
@@ -80,10 +87,16 @@ internal class LdacFamilyColumn(
 
     /** Sends the text of the box the user types in, if one has focus. */
     fun commitTypedValue() {
-        val handle = typedHandle ?: return
+        val typed = typedBox ?: return
         val family = family ?: return
-        typedHandle = null
-        onBoxCommitted(family, handle, boxes[handle].text)
+        typedBox = null
+        onBoxCommitted(family, typed.handle, typed.box.text)
+    }
+
+    /** Shows the Playing chip while [family] plays, and hides the chip for null. */
+    fun showPlayingRateFamily(family: LdacRateFamily?) {
+        playingRateFamily = family
+        showPlayingChip()
     }
 
     /**
@@ -97,6 +110,7 @@ internal class LdacFamilyColumn(
         layout: FamilyColumnLayout,
     ) {
         this.family = family
+        this.layout = layout
         root.isVisible = family != null
         if (family == null) {
             return
@@ -104,33 +118,39 @@ internal class LdacFamilyColumn(
         root.orientation = layout.orientation
         val familyName = family.formatName(context)
         name.text = familyName
-        playingChip.isVisible =
-            layout == FamilyColumnLayout.INLINE && family == quality.playingRateFamily
+        showPlayingChip()
         valueText.isVisible = !quality.isGranular
+        val bitrates = selection.handles.values.map { quality.scale.bitrateAt(it, family) }
         valueText.text =
-            when (selection) {
-                is LdacSliderSelection.Single ->
-                    quality.scale.bitrateAt(selection.frameLength, family).formatLabel(context)
-                is LdacSliderSelection.Range ->
-                    context.getString(
-                        R.string.bluetooth_ldac_bitrate_range,
-                        quality.scale.bitrateAt(selection.range.min, family).formatKbpsNumber(),
-                        quality.scale.bitrateAt(selection.range.max, family).formatKbpsNumber(),
-                    )
-            }
+            bitrates.singleOrNull()?.formatLabel(context)
+                ?: context.getString(
+                    R.string.bluetooth_ldac_bitrate_range,
+                    bitrates.first().formatKbpsNumber(),
+                    bitrates.last().formatKbpsNumber(),
+                )
         val names =
             selection.formatHandleNames(
                 context,
                 familyName,
                 R.string.bluetooth_ldac_bitrate_box_a11y,
             )
-        boxes.forEachIndexed { handle, box ->
-            val frameLength = selection.handles.getOrNull(handle)?.frameLength
-            box.isVisible = quality.isGranular && frameLength != null
-            boxNames[handle].text = names.getOrNull(handle)
-            if (frameLength != null && !box.hasFocus()) {
+        boxHandles = selection.handles.keys.associateBy(LdacSliderHandle::rank)
+        boxes.forEachIndexed { slot, box ->
+            box.isVisible = quality.isGranular && slot in boxHandles
+        }
+        selection.handles.forEach { (handle, frameLength) ->
+            val box = boxes[handle.rank]
+            boxNames[handle.rank].text = names[handle]
+            if (!box.hasFocus()) {
                 box.setText(quality.scale.bitrateAt(frameLength, family).formatKbpsNumber())
             }
         }
+    }
+
+    private class TypedBox(val box: EditText, val handle: LdacSliderHandle)
+
+    private fun showPlayingChip() {
+        playingChip.isVisible =
+            layout == FamilyColumnLayout.INLINE && family != null && family == playingRateFamily
     }
 }
