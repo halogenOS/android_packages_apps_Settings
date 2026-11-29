@@ -5,7 +5,6 @@
   -->
 <com.android.settingslib.widget.DrawableStateLinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:settings="http://schemas.android.com/apk/res-auto"
     style="?expressivePreferenceRootLayoutStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -15,8 +14,7 @@
 
     <com.android.settingslib.thememode.ui.TitleFirstControlsRow
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        settings:titleFirstControlsRowTitle="@android:id/title">
+        android:layout_height="wrap_content">
 
         <TextView
             android:id="@android:id/title"
