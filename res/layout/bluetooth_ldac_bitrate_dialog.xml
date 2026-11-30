@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The halogenOS Project -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="?android:attr/dialogPreferredPadding"
+        android:paddingTop="16dp">
+
+        <!-- Shown once the headset reported the setting -->
+        <LinearLayout
+            android:id="@+id/bluetooth_ldac_bitrate_form"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="invisible">
+
+            <com.android.settingslib.widget.MainSwitchBar
+                android:id="@+id/bluetooth_ldac_bitrate_adaptive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
+            <Switch
+                android:id="@+id/bluetooth_ldac_bitrate_granular"
+                style="@style/LdacBitrateSwitch"/>
+
+            <Switch
+                android:id="@+id/bluetooth_ldac_bitrate_sync"
+                style="@style/LdacBitrateSwitch"/>
+
+            <LinearLayout
+                android:id="@+id/bluetooth_ldac_bitrate_sliders"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <include
+                    android:id="@+id/bluetooth_ldac_bitrate_first_slider"
+                    layout="@layout/bluetooth_ldac_bitrate_slider"/>
+
+                <include
+                    android:id="@+id/bluetooth_ldac_bitrate_second_slider"
+                    layout="@layout/bluetooth_ldac_bitrate_slider"/>
+
+                <!-- The bitrates of both ends of the track, which runs from left to right -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layoutDirection="ltr"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/bluetooth_ldac_bitrate_scale_start"
+                        style="@style/LdacBitrateCaption"/>
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"/>
+
+                    <TextView
+                        android:id="@+id/bluetooth_ldac_bitrate_scale_end"
+                        style="@style/LdacBitrateCaption"/>
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/bluetooth_ldac_bitrate_offload_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/bluetooth_ldac_bitrate_offload_note"
+                android:textAppearance="?android:attr/textAppearanceSmall"
+                android:textColor="@color/settingslib_materialColorOnSurfaceVariant"/>
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/bluetooth_ldac_bitrate_playing_now"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textColor="@color/settingslib_materialColorOnSurface"/>
+
+        <!-- Shown while the headset sends a send queue reading -->
+        <TableLayout
+            android:id="@+id/bluetooth_send_queue_lines"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:shrinkColumns="*"
+            android:stretchColumns="1"
+            android:visibility="gone">
+
+            <TableRow
+                android:gravity="center_vertical"
+                android:screenReaderFocusable="true">
+
+                <TextView
+                    style="@style/LdacBitrateCaption"
+                    android:paddingEnd="12dp"
+                    android:text="@string/bluetooth_send_queue_label"/>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ProgressBar
+                        android:id="@+id/bluetooth_send_queue_meter"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="72dp"
+                        android:layout_height="8dp"
+                        android:layout_marginEnd="8dp"
+                        android:importantForAccessibility="no"
+                        android:progressDrawable="@drawable/bluetooth_send_queue_meter"/>
+
+                    <TextView
+                        android:id="@+id/bluetooth_send_queue_value"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="?android:attr/textAppearanceSmall"
+                        android:textColor="@color/settingslib_materialColorOnSurface"/>
+
+                </LinearLayout>
+
+            </TableRow>
+
+            <TableRow
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:screenReaderFocusable="true">
+
+                <TextView
+                    style="@style/LdacBitrateCaption"
+                    android:paddingEnd="12dp"
+                    android:text="@string/bluetooth_send_link_label"/>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- One view per state, so the line keeps the width of the widest -->
+                    <FrameLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:id="@+id/bluetooth_send_link_clear"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?android:attr/textAppearanceSmall"
+                            android:textColor="@color/settingslib_materialColorOnSurface"/>
+
+                        <TextView
+                            android:id="@+id/bluetooth_send_link_congested"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?android:attr/textAppearanceSmall"
+                            android:textColor="@color/settingslib_materialColorError"
+                            android:visibility="invisible"/>
+
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/bluetooth_send_reading_window"
+                        style="@style/LdacBitrateCaption"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textAlignment="viewEnd"/>
+
+                </LinearLayout>
+
+            </TableRow>
+
+        </TableLayout>
+
+        <TextView
+            android:id="@+id/bluetooth_ldac_bitrate_set_failed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/bluetooth_ldac_bitrate_set_failed"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textColor="?android:attr/colorError"
+            android:visibility="gone"/>
+
+    </LinearLayout>
+
+</ScrollView>

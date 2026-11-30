@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The halogenOS Project -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The title of the LDAC bitrate dialog, with the info button at the end of the line -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingStart="?android:attr/dialogPreferredPadding"
+    android:paddingTop="12dp"
+    android:paddingEnd="12dp">
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/bluetooth_ldac_bitrate_title"
+        android:textAppearance="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle"/>
+
+    <ImageButton
+        android:id="@+id/bluetooth_ldac_bitrate_info"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/bluetooth_ldac_bitrate_info_a11y"
+        android:src="@drawable/ic_info_outline_24"
+        android:tint="@color/settingslib_materialColorOnSurfaceVariant"
+        android:visibility="gone"/>
+
+</LinearLayout>

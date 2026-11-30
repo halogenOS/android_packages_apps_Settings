@@ -27,4 +27,22 @@
     <dimen name="about_header_name_top_padding">20dp</dimen>
     <!-- Space below the device name and the maintainer line, above the version cards -->
     <dimen name="about_header_name_bottom_padding">12dp</dimen>
+    <!-- The slider of the LDAC bitrate dialog -->
+    <dimen name="ldac_bitrate_slider_height">48dp</dimen>
+    <dimen name="ldac_bitrate_slider_track_height">16dp</dimen>
+    <!-- Radius of the corners of the track beside a handle or the wall -->
+    <dimen name="ldac_bitrate_slider_track_inner_corner_radius">2dp</dimen>
+    <dimen name="ldac_bitrate_slider_handle_width">4dp</dimen>
+    <dimen name="ldac_bitrate_slider_handle_height">44dp</dimen>
+    <!-- Space between a handle or the wall and the track on each side of it -->
+    <dimen name="ldac_bitrate_slider_handle_gap">6dp</dimen>
+    <dimen name="ldac_bitrate_slider_wall_width">2dp</dimen>
+    <dimen name="ldac_bitrate_slider_wall_height">28dp</dimen>
+    <dimen name="ldac_bitrate_slider_dot_radius">2dp</dimen>
+    <!-- Space between the link limit text and the ends of the gray part of the track -->
+    <dimen name="ldac_bitrate_slider_label_padding">8dp</dimen>
+    <dimen name="ldac_bitrate_slider_label_text_size">10sp</dimen>
+    <!-- The dot before Playing now while the headset plays -->
+    <dimen name="ldac_bitrate_playing_dot_radius">3dp</dimen>
+    <dimen name="ldac_bitrate_playing_dot_gap">8dp</dimen>
 </resources>

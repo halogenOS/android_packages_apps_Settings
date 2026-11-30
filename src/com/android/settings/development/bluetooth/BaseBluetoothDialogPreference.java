@@ -72,10 +72,6 @@ public abstract class BaseBluetoothDialogPreference extends CustomDialogPreferen
             return;
         }
         final int currentIndex = mCallback.getCurrentConfigIndex();
-        if (currentIndex < 0 || currentIndex >= mRadioButtonIds.size()) {
-            Log.e(TAG, "Unable to show dialog by the incorrect index: " + currentIndex);
-            return;
-        }
         // Initial radio button group
         final RadioGroup radioGroup = view.findViewById(getRadioButtonGroupId());
         if (radioGroup == null) {
@@ -83,7 +79,9 @@ public abstract class BaseBluetoothDialogPreference extends CustomDialogPreferen
                     + getRadioButtonGroupId());
             return;
         }
-        radioGroup.check(mRadioButtonIds.get(currentIndex));
+        if (currentIndex >= 0 && currentIndex < mRadioButtonIds.size()) {
+            radioGroup.check(mRadioButtonIds.get(currentIndex));
+        }
         radioGroup.setOnCheckedChangeListener(this);
         // Initial radio button
         final List<Integer> selectableIndex = mCallback.getSelectableIndex();

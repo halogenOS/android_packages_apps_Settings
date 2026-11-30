@@ -7,9 +7,11 @@ package com.android.settings.bluetooth
 
 import android.bluetooth.BluetoothDevice
 import android.content.Context
+import androidx.core.text.buildSpannedString
 import androidx.lifecycle.LifecycleOwner
 import androidx.preference.ListPreference
 import com.android.bluetooth.audioquality.aidl.AudioQuality
+import com.android.settings.R
 import com.android.settingslib.bluetooth.audioquality.AudioQualityServiceClient
 import com.android.settingslib.bluetooth.audioquality.currentLevelIndex
 import com.android.settingslib.bluetooth.audioquality.formatLabel
@@ -62,7 +64,7 @@ internal class BluetoothAudioQualityPreference(
         isVisible = adjustable != null
         shownQuality = adjustable
         adjustable?.let {
-            summary = it.formatSummary(context)
+            summary = it.formatRowSummary(context)
             entries = it.levels.map { level -> level.formatLabel(context) }.toTypedArray()
             entryValues = it.levels.indices.map(Int::toString).toTypedArray()
             value = it.currentLevelIndex?.toString()
@@ -91,3 +93,14 @@ internal class BluetoothAudioQualityPreference(
         const val KEY = "bluetooth_audio_quality"
     }
 }
+
+private fun AudioQuality.formatRowSummary(context: Context): CharSequence =
+    if (isConnected) {
+        formatSummary(context)
+    } else {
+        buildSpannedString {
+            append(formatSummary(context))
+            appendLine()
+            append(context.getString(R.string.bluetooth_audio_quality_not_connected))
+        }
+    }
