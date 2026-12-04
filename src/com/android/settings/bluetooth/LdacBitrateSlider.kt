@@ -46,7 +46,7 @@ internal data class LdacSliderContent(
     val dots: List<LdacFrameLength>,
     val stops: List<LdacFrameLength>,
     val selection: LdacSliderSelection,
-    val handleNames: List<CharSequence>,
+    val handleNames: Map<LdacSliderHandle, CharSequence>,
     val describeFrameLength: (LdacFrameLength) -> CharSequence,
 )
 
@@ -70,8 +70,8 @@ internal class LdacBitrateSlider(context: Context, attrs: AttributeSet?) : View(
     /** The selection drawn: that of [content], or the one the user drags. */
     private var selection: LdacSliderSelection? = null
 
-    /** The index of the handle the user drags, or null while the user does not drag a handle. */
-    private var draggedHandle: Int? = null
+    /** The handle the user drags, or null while the user does not drag a handle. */
+    private var draggedHandle: LdacSliderHandle? = null
 
     private val trackHeight = resources.getDimension(R.dimen.ldac_bitrate_slider_track_height)
     private val trackInnerCornerRadius =
@@ -131,7 +131,7 @@ internal class LdacBitrateSlider(context: Context, attrs: AttributeSet?) : View(
     override fun onDraw(canvas: Canvas) {
         val content = content ?: return
         val selection = selection ?: return
-        val handleXs = selection.handles.map { content.xOf(it.frameLength) }
+        val handleXs = selection.frameLengthsLeftToRight.map { content.xOf(it) }
         val limitX = content.xOf(content.linkLimit)
         for (part in 0..handleXs.size) {
             val isFilled = part < handleXs.size && (part > 0 || selection.isFilledFromStart)
@@ -208,7 +208,7 @@ internal class LdacBitrateSlider(context: Context, attrs: AttributeSet?) : View(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 parent.requestDisallowInterceptTouchEvent(true)
-                draggedHandle = handleAt(event.x, shown.handles.map { content.xOf(it.frameLength) })
+                draggedHandle = content.handleAt(event.x, shown)
                 moveDraggedHandle(content, event.x)
             }
             MotionEvent.ACTION_MOVE -> moveDraggedHandle(content, event.x)
@@ -234,24 +234,33 @@ internal class LdacBitrateSlider(context: Context, attrs: AttributeSet?) : View(
         val handle = draggedHandle ?: return
         val shown = selection ?: return
         val stop = content.stops.minByOrNull { abs(content.xOf(it) - x) } ?: return
-        val moved = shown.handles[handle].movedTo(stop)
-        if (moved != shown) {
-            selection = moved
-            invalidate()
-            onSelectionMoved(moved)
-        }
+        val moved = shown.movedTo(handle, stop)?.takeIf { it != shown } ?: return
+        selection = moved
+        invalidate()
+        onSelectionMoved(moved)
     }
 
     /**
-     * The index of the handle a touch at [x] grabs. That is the nearest handle. Among handles on
-     * one spot, it is the one on the side of the touch, so two handles on one spot can be pulled
-     * apart.
+     * The handle of [selection] grabbed by a touch at [x]. That is the nearest handle. Among
+     * handles on one spot, it is the one on the side of the touch, so two handles on one spot can
+     * be pulled apart.
      */
-    private fun handleAt(x: Float, handleXs: List<Float>): Int {
-        val nearest = handleXs.indices.minBy { abs(handleXs[it] - x) }
-        val onNearestSpot = handleXs.indices.filter { handleXs[it] == handleXs[nearest] }
-        return if (x > handleXs[nearest]) onNearestSpot.last() else onNearestSpot.first()
+    private fun LdacSliderContent.handleAt(
+        x: Float,
+        selection: LdacSliderSelection,
+    ): LdacSliderHandle {
+        val handleXs = selection.handles.mapValues { xOf(it.value) }
+        val nearestX = handleXs.values.minBy { abs(it - x) }
+        val onNearestSpot = handleXs.filterValues { it == nearestX }.keys
+        return if (x > nearestX) {
+            onNearestSpot.maxBy(LdacSliderHandle::rank)
+        } else {
+            onNearestSpot.minBy(LdacSliderHandle::rank)
+        }
     }
+
+    private fun findHandleEntry(virtualViewId: Int) =
+        selection?.handles?.entries?.find { it.key.rank == virtualViewId }
 
     private fun LdacSliderContent.xOf(frameLength: LdacFrameLength): Float {
         val axisBytes = axis.endInclusive.bytes - axis.start.bytes
@@ -281,21 +290,18 @@ internal class LdacBitrateSlider(context: Context, attrs: AttributeSet?) : View(
     }
 
     /**
-     * Moves the handle at index [handle] to the next stop in [direction], and returns whether it
-     * moved.
+     * Moves the handle with the virtual view ID [virtualViewId] to the next stop in [direction],
+     * and returns whether it moved.
      */
-    private fun moveHandleOneStop(handle: Int, direction: StopDirection): Boolean {
+    private fun moveHandleOneStop(virtualViewId: Int, direction: StopDirection): Boolean {
         val content = content ?: return false
         val shown = selection ?: return false
-        val grabbed = shown.handles.getOrNull(handle) ?: return false
-        val stop = direction.nextStop(content.stops, grabbed.frameLength) ?: return false
-        val moved = grabbed.movedTo(stop)
-        if (moved == shown) {
-            return false
-        }
+        val (handle, frameLength) = findHandleEntry(virtualViewId) ?: return false
+        val stop = direction.nextStop(content.stops, frameLength) ?: return false
+        val moved = shown.movedTo(handle, stop)?.takeIf { it != shown } ?: return false
         selection = moved
         invalidate()
-        accessibility.invalidateVirtualView(handle)
+        accessibility.invalidateVirtualView(virtualViewId)
         onSelectionChosen(moved)
         return true
     }
@@ -310,11 +316,11 @@ internal class LdacBitrateSlider(context: Context, attrs: AttributeSet?) : View(
         override fun getVirtualViewAt(x: Float, y: Float): Int {
             val content = content ?: return INVALID_ID
             val shown = selection ?: return INVALID_ID
-            return handleAt(x, shown.handles.map { content.xOf(it.frameLength) })
+            return content.handleAt(x, shown).rank
         }
 
         override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
-            selection?.handles?.indices?.let(virtualViewIds::addAll)
+            selection?.handles?.keys?.map { it.rank }?.sorted()?.let(virtualViewIds::addAll)
         }
 
         override fun onPopulateNodeForVirtualView(
@@ -322,9 +328,9 @@ internal class LdacBitrateSlider(context: Context, attrs: AttributeSet?) : View(
             node: AccessibilityNodeInfoCompat,
         ) {
             val content = content
-            val frameLength = selection?.handles?.getOrNull(virtualViewId)?.frameLength
+            val handleEntry = findHandleEntry(virtualViewId)
             val location = IntArray(2).also(::getLocationOnScreen)
-            if (content == null || frameLength == null) {
+            if (content == null || handleEntry == null) {
                 // ExploreByTouchHelper requires a description and bounds also for a handle that
                 // went away with the last content.
                 node.contentDescription = ""
@@ -333,9 +339,10 @@ internal class LdacBitrateSlider(context: Context, attrs: AttributeSet?) : View(
                 )
                 return
             }
+            val (handle, frameLength) = handleEntry
             val x = content.xOf(frameLength)
             node.className = SeekBar::class.java.name
-            node.contentDescription = content.handleNames[virtualViewId]
+            node.contentDescription = content.handleNames[handle]
             node.stateDescription = content.describeFrameLength(frameLength)
             node.setBoundsInScreen(
                 Rect(

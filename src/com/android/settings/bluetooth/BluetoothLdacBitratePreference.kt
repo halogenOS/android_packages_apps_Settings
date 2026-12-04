@@ -10,9 +10,9 @@ import android.content.Context
 import androidx.core.text.buildSpannedString
 import androidx.fragment.app.Fragment
 import androidx.preference.Preference
-import com.android.bluetooth.audioquality.aidl.AudioQuality
 import com.android.settingslib.R
 import com.android.settingslib.bluetooth.audioquality.AudioQualityServiceClient
+import com.android.settingslib.bluetooth.audioquality.AudioQualityWithReading
 import com.android.settingslib.bluetooth.audioquality.formatSummary
 import com.android.settingslib.spa.framework.util.collectLatestWithLifecycle
 import kotlinx.coroutines.Job
@@ -38,14 +38,14 @@ internal class BluetoothLdacBitratePreference(
         setTitle(R.string.bluetooth_audio_quality_title)
     }
 
-    private fun showQuality(quality: AudioQuality?) {
-        val ldac = quality?.ldac
+    private fun showQuality(qualityWithReading: AudioQualityWithReading?) {
+        val ldac = qualityWithReading?.quality?.ldac
         isVisible = ldac != null
-        if (quality != null && ldac != null) {
+        if (qualityWithReading != null && ldac != null) {
             summary = buildSpannedString {
-                append(quality.formatSummary(context))
+                append(qualityWithReading.formatSummary(context))
                 appendLine()
-                append(ldac.formatPlayingNow(context))
+                append(ldac.formatPlayingNow(context, qualityWithReading.encoderBitrateReading))
             }
         }
     }
@@ -57,7 +57,7 @@ internal class BluetoothLdacBitratePreference(
         super.onAttached()
         qualityCollection =
             audioQualityClient
-                .qualityFlow(device)
+                .qualityWithReadingFlow(device)
                 .collectLatestWithLifecycle(fragment, action = ::showQuality)
     }
 

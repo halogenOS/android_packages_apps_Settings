@@ -8,10 +8,10 @@ package com.android.settings.bluetooth
 import android.view.Gravity
 import android.view.View
 import androidx.core.view.isVisible
-import com.android.bluetooth.audioquality.aidl.LdacBitrate
+import com.android.bluetooth.audioquality.aidl.LdacBitrateSelection
+import com.android.bluetooth.audioquality.aidl.LdacFrameLength
 import com.android.bluetooth.audioquality.aidl.LdacQuality
 import com.android.bluetooth.audioquality.aidl.LdacRateFamily
-import com.android.bluetooth.audioquality.aidl.with
 import com.android.settings.R
 import com.android.settingslib.bluetooth.audioquality.formatLabel
 import com.android.settingslib.bluetooth.audioquality.parseKbpsBitrate
@@ -48,49 +48,6 @@ internal sealed interface SliderFamilies {
     }
 }
 
-/** The frame lengths the user can set the slider of [families] to, up to the link limit. */
-private fun LdacQuality.selectionOf(families: SliderFamilies): LdacSliderSelection =
-    when {
-        encodedInHardware ->
-            LdacSliderSelection.Single(scale.offloadFrameLengths[bitrate.offloadLevel])
-        bitrate.adaptive ->
-            LdacSliderSelection.Range(
-                bitrate.adaptiveRange[families.shownFamily] ?: scale.defaultAdaptiveRange
-            )
-        else -> LdacSliderSelection.Single(bitrate.fixedFrameLength[families.shownFamily])
-    }.cappedAt(scale.linkLimit)
-
-/**
- * The bitrate with the slider of [families] set to [selection]. In hardware offload, a frame length
- * that no level encodes at leaves the bitrate as it is.
- */
-internal fun LdacQuality.withSelection(
-    families: SliderFamilies,
-    selection: LdacSliderSelection,
-): LdacBitrate =
-    when (selection) {
-        is LdacSliderSelection.Single ->
-            if (encodedInHardware) {
-                scale.offloadFrameLengths.levelAt(selection.frameLength)?.let {
-                    bitrate.copy(offloadLevel = it)
-                } ?: bitrate
-            } else {
-                bitrate.copy(
-                    fixedFrameLength =
-                        families.columns.fold(bitrate.fixedFrameLength) { values, family ->
-                            values.with(family, selection.frameLength)
-                        }
-                )
-            }
-        is LdacSliderSelection.Range ->
-            bitrate.copy(
-                adaptiveRange =
-                    families.columns.fold(bitrate.adaptiveRange) { values, family ->
-                        values.with(family, selection.range)
-                    }
-            )
-    }
-
 /**
  * One slider of the LDAC bitrate dialog in [root], with the values of the rate families above it.
  *
@@ -98,7 +55,8 @@ internal fun LdacQuality.withSelection(
  */
 internal class LdacBitrateSliderSection(
     private val root: View,
-    private val onSelectionChosen: (SliderFamilies, LdacSliderSelection) -> Unit,
+    typingPause: TypingPause,
+    private val onSelectionChosen: (SliderFamilies, LdacBitrateSelection) -> Unit,
 ) {
     private val context = root.context
     private val columns =
@@ -106,25 +64,27 @@ internal class LdacBitrateSliderSection(
             LdacFamilyColumn(
                 root.requireViewById(R.id.bluetooth_ldac_bitrate_family_start),
                 Gravity.START or Gravity.CENTER_VERTICAL,
-                ::commitBox,
+                typingPause,
+                onBoxCommitted = ::commitBox,
+                onTypingPaused = ::commitBoxAfterPause,
             ),
             LdacFamilyColumn(
                 root.requireViewById(R.id.bluetooth_ldac_bitrate_family_end),
                 Gravity.END,
-                ::commitBox,
+                typingPause,
+                onBoxCommitted = ::commitBox,
+                onTypingPaused = ::commitBoxAfterPause,
             ),
         )
     private val slider: LdacBitrateSlider = root.requireViewById(R.id.bluetooth_ldac_bitrate_slider)
 
-    /** The quality from the last [show]. */
     private var quality: LdacQuality? = null
 
-    /** The families the slider sets, from the last [show]. */
     private var families: SliderFamilies = SliderFamilies.Both
 
     init {
         slider.onSelectionMoved = { selection -> quality?.let { showColumns(it, selection) } }
-        slider.onSelectionChosen = { onSelectionChosen(families, it) }
+        slider.onSelectionChosen = { onSelectionChosen(families, it.bitrateSelection) }
     }
 
     /** Shows the slider of [families] in [quality], or hides the section for null. */
@@ -135,7 +95,7 @@ internal class LdacBitrateSliderSection(
         }
         this.quality = quality
         this.families = families
-        val selection = quality.selectionOf(families)
+        val selection = quality.buildSliderSelection(families.shownFamily)
         val spokenFamily =
             families.formatPerFamily(context, R.string.bluetooth_ldac_bitrate_both_families_a11y) {
                 it.formatName(context)
@@ -168,8 +128,10 @@ internal class LdacBitrateSliderSection(
         showColumns(quality, selection)
     }
 
-    /** Sends the text of the box the user types in, if one has focus. */
     fun commitTypedValue() = columns.forEach { it.commitTypedValue() }
+
+    fun showPlayingRateFamily(family: LdacRateFamily?) =
+        columns.forEach { it.showPlayingRateFamily(family) }
 
     private fun showColumns(quality: LdacQuality, selection: LdacSliderSelection) =
         columns.forEachIndexed { index, column ->
@@ -182,17 +144,41 @@ internal class LdacBitrateSliderSection(
         }
 
     /**
-     * Moves the handle at index [handle] to the stop whose bitrate for [family] is nearest to
-     * [text], typed in kbps, and shows the value it moved to.
+     * Moves [handle] to the stop whose bitrate for [family] is nearest to [text], typed in kbps,
+     * and shows the value it moved to, or the value before when it does not move.
      */
-    private fun commitBox(family: LdacRateFamily, handle: Int, text: CharSequence) {
+    private fun commitBox(family: LdacRateFamily, handle: LdacSliderHandle, text: CharSequence) {
         val quality = quality ?: return
-        val selection = quality.selectionOf(families)
-        val chosen =
-            parseKbpsBitrate(text)
-                ?.let { quality.nearestStop(family, it) }
-                ?.let { selection.handles.getOrNull(handle)?.movedTo(it) } ?: selection
-        showColumns(quality, chosen)
-        onSelectionChosen(families, chosen)
+        moveOrRestoreShownValue(
+            quality,
+            handle,
+            parseKbpsBitrate(text)?.let { quality.nearestStop(family, it) },
+        )
+    }
+
+    /**
+     * Moves [handle] as [commitBox] does, after a pause in typing, when
+     * [LdacQuality.nearestStopWithin] finds a stop for [text]. The section commits any other text
+     * when the user is done with the box.
+     */
+    private fun commitBoxAfterPause(
+        family: LdacRateFamily,
+        handle: LdacSliderHandle,
+        text: CharSequence,
+    ) {
+        val quality = quality ?: return
+        val stop = parseKbpsBitrate(text)?.let { quality.nearestStopWithin(family, it) } ?: return
+        moveOrRestoreShownValue(quality, handle, stop)
+    }
+
+    private fun moveOrRestoreShownValue(
+        quality: LdacQuality,
+        handle: LdacSliderHandle,
+        stop: LdacFrameLength?,
+    ) {
+        val selection = quality.buildSliderSelection(families.shownFamily)
+        val chosen = stop?.let { selection.movedTo(handle, it) }
+        showColumns(quality, chosen ?: selection)
+        chosen?.let { onSelectionChosen(families, it.bitrateSelection) }
     }
 }

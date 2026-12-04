@@ -14,12 +14,14 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
 import androidx.core.view.isVisible
+import com.android.bluetooth.audioquality.aidl.EncoderBitrateReading
 import com.android.bluetooth.audioquality.aidl.LdacBitrate
 import com.android.bluetooth.audioquality.aidl.LdacQuality
 import com.android.bluetooth.audioquality.aidl.LdacRateFamily
 import com.android.settings.R
 import com.android.settingslib.bluetooth.audioquality.formatLabel
 import com.android.settingslib.widget.MainSwitchBar
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * The bitrate the user requested last, which the dialog shows in place of the reported setting
@@ -29,22 +31,21 @@ import com.android.settingslib.widget.MainSwitchBar
  */
 private data class RequestedBitrate(val bitrate: LdacBitrate, val isStored: Boolean = false)
 
-/** Hardware offload does not accept a range for Adaptive, so the slider is hidden. */
-private val LdacQuality.showsSliders
-    get() = !(encodedInHardware && bitrate.adaptive)
-
 /**
  * The views of the LDAC bitrate dialog in [content], and [infoButton] in its title. [show] sets
- * them to the LDAC quality reported for the headset, and each change the user makes goes to
- * [requestBitrate] as the whole new bitrate. Until the stack reports the setting after the last
- * change, the views show that change.
+ * them to the LDAC quality reported for the headset, [showReading] sets Playing now and the Playing
+ * chip to the encoder reading, and each change the user makes goes to [requestBitrate] as the whole
+ * new bitrate. Until the stack reports the setting after the last change, the views show that
+ * change.
  */
 internal class LdacBitrateForm(
     content: View,
     private val infoButton: View,
+    scope: CoroutineScope,
     private val requestBitrate: (LdacBitrate) -> Unit,
 ) {
     private val context = content.context
+    private val typingPause = TypingPause(scope)
     private val form: View = content.requireViewById(R.id.bluetooth_ldac_bitrate_form)
     private val adaptiveBar: MainSwitchBar =
         content.requireViewById(R.id.bluetooth_ldac_bitrate_adaptive)
@@ -55,9 +56,10 @@ internal class LdacBitrateForm(
     private val sliders: View = content.requireViewById(R.id.bluetooth_ldac_bitrate_sliders)
     private val sliderSections =
         listOf(R.id.bluetooth_ldac_bitrate_first_slider, R.id.bluetooth_ldac_bitrate_second_slider)
-            .map { id ->
-                LdacBitrateSliderSection(content.requireViewById(id)) { families, selection ->
-                    change { withSelection(families, selection) }
+            .map { content.requireViewById<View>(it) }
+            .map {
+                LdacBitrateSliderSection(it, typingPause) { families, chosen ->
+                    change { withSelection(families.columns, chosen) }
                 }
             }
     private val scaleStart: TextView =
@@ -69,10 +71,11 @@ internal class LdacBitrateForm(
         content.requireViewById(R.id.bluetooth_ldac_bitrate_playing_now)
     private val setFailed: View = content.requireViewById(R.id.bluetooth_ldac_bitrate_set_failed)
 
-    /** The last LDAC quality reported for the headset. */
     private var reported: LdacQuality? = null
 
     private var requested: RequestedBitrate? = null
+
+    private var reading: EncoderBitrateReading? = null
 
     /** The reported quality with the setting the views show. */
     private val shown: LdacQuality?
@@ -111,7 +114,12 @@ internal class LdacBitrateForm(
         reported = quality
         requested = requested?.takeUnless { it.isStored || it.bitrate == quality.bitrate }
         showSetting()
-        playingNow.text = quality.formatPlayingNow(context)
+        showPlayingNow()
+    }
+
+    fun showReading(reading: EncoderBitrateReading?) {
+        this.reading = reading
+        showPlayingNow()
     }
 
     /**
@@ -125,18 +133,18 @@ internal class LdacBitrateForm(
         showSetting()
     }
 
-    /** Sends the text of the box the user types in, if one has focus. */
     fun commitTypedValue() = sliderSections.forEach { it.commitTypedValue() }
 
-    /** Requests the bitrate [changed] makes of the shown quality, unless it is the same. */
-    private fun change(changed: LdacQuality.() -> LdacBitrate) {
+    /**
+     * Requests the bitrate that [changed] produces from the shown quality, unless [changed] leaves
+     * the shown bitrate as it is or cannot produce a bitrate.
+     */
+    private fun change(changed: LdacQuality.() -> LdacBitrate?) {
         val quality = shown ?: return
-        val bitrate = quality.changed()
-        if (bitrate != quality.bitrate) {
-            requested = RequestedBitrate(bitrate)
-            requestBitrate(bitrate)
-            showSetting()
-        }
+        val bitrate = quality.changed()?.takeIf { it != quality.bitrate } ?: return
+        requested = RequestedBitrate(bitrate)
+        requestBitrate(bitrate)
+        showSetting()
     }
 
     private fun showSetting() {
@@ -183,6 +191,12 @@ internal class LdacBitrateForm(
             quality.scale.formatKbpsNumbers(context, axis.endInclusive, SliderFamilies.Both)
         offloadNote.isVisible = quality.encodedInHardware
         infoButton.isVisible = quality.isGranular
+    }
+
+    private fun showPlayingNow() {
+        val quality = reported ?: return
+        playingNow.text = quality.formatPlayingNow(context, reading)
+        sliderSections.forEach { it.showPlayingRateFamily(reading?.rateFamily) }
     }
 
     /** Opens the note that a headset may play only up to the top step of [quality]. */
