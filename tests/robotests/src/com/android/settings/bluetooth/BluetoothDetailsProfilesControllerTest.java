@@ -80,6 +80,12 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
 
     private static final String LE_DEVICE_MODEL = "le_audio_headset";
     private static final String NON_LE_DEVICE_MODEL = "non_le_audio_headset";
+    private static final List<String> AUDIO_QUALITY_PREF_KEYS =
+            List.of(
+                    BluetoothCodecPreference.KEY,
+                    BluetoothAudioQualityPreference.KEY,
+                    BluetoothLdacBitratePreference.KEY,
+                    BluetoothA2dpHardwareOffloadPreference.KEY);
     private BluetoothDetailsProfilesController mController;
     private List<LocalBluetoothProfile> mConnectableProfiles;
     private PreferenceCategory mProfiles;
@@ -418,8 +424,6 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
                 .thenReturn(mA2dpProfile);
         when(mA2dpProfile.getNameResource(any()))
                 .thenReturn(R.string.bluetooth_profile_a2dp);
-        when(mA2dpProfile.getHighQualityAudioOptionLabel(any())).thenReturn(
-                mContext.getString(R.string.bluetooth_profile_a2dp_high_quality_unknown_codec));
         when(mA2dpProfile.isProfileReady()).thenReturn(true);
         when(mProfileManager.getA2dpProfile()).thenReturn(mA2dpProfile);
 
@@ -436,10 +440,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
         when(mProfileManager.getHearingAidProfile()).thenReturn(mHearingAidProfile);
     }
 
-    private void addA2dpProfileToDevice(boolean preferred, boolean supportsHighQualityAudio,
-            boolean highQualityAudioEnabled) {
-        when(mA2dpProfile.supportsHighQualityAudio(any())).thenReturn(supportsHighQualityAudio);
-        when(mA2dpProfile.isHighQualityAudioEnabled(any())).thenReturn(highQualityAudioEnabled);
+    private void addA2dpProfileToDevice(boolean preferred) {
         when(mA2dpProfile.isEnabled(any())).thenReturn(preferred);
         mConnectableProfiles.add(mA2dpProfile);
     }
@@ -454,92 +455,84 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
         mConnectableProfiles.add(mHearingAidProfile);
     }
 
-    private SwitchPreferenceCompat getHighQualityAudioPref() {
-        return (SwitchPreferenceCompat) mScreen.findPreference(
-                BluetoothDetailsProfilesController.HIGH_QUALITY_AUDIO_PREF_TAG);
+    private int countPrefsWithKey(String key) {
+        int count = 0;
+        for (int i = 0; i < mProfiles.getPreferenceCount(); i++) {
+            if (key.equals(mProfiles.getPreference(i).getKey())) {
+                count++;
+            }
+        }
+        return count;
     }
 
     @Test
-    public void highQualityAudio_prefIsPresentWhenSupported() {
+    public void a2dpProfile_addsCodecRowBetweenSwitchAndAudioQualityRow() {
         setupDevice(makeDefaultDeviceConfig());
-        addA2dpProfileToDevice(true, true, true);
-        showScreen(mController);
-        SwitchPreferenceCompat pref = getHighQualityAudioPref();
-        assertThat(pref.getKey()).isEqualTo(
-                BluetoothDetailsProfilesController.HIGH_QUALITY_AUDIO_PREF_TAG);
+        addA2dpProfileToDevice(true);
 
-        // Make sure the preference works when clicked on.
-        pref.performClick();
-        A2dpProfile profile = (A2dpProfile) mConnectableProfiles.get(0);
-        verify(profile).setHighQualityAudioEnabled(mDevice, false);
-        pref.performClick();
-        verify(profile).setHighQualityAudioEnabled(mDevice, true);
+        showScreen(mController);
+
+        Preference a2dpPref = mScreen.findPreference(mA2dpProfile.toString());
+        Preference codecPref = mScreen.findPreference(BluetoothCodecPreference.KEY);
+        Preference audioQualityPref = mScreen.findPreference(BluetoothAudioQualityPreference.KEY);
+        assertThat(codecPref).isInstanceOf(BluetoothCodecPreference.class);
+        assertThat(codecPref.getOrder()).isGreaterThan(a2dpPref.getOrder());
+        assertThat(codecPref.getOrder()).isLessThan(audioQualityPref.getOrder());
     }
 
     @Test
-    public void highQualityAudio_prefIsAbsentWhenNotSupported() {
+    public void a2dpProfile_addsNoSwitchBesideProfileSwitch() {
         setupDevice(makeDefaultDeviceConfig());
-        addA2dpProfileToDevice(true, false, false);
+        addA2dpProfileToDevice(true);
+
         showScreen(mController);
-        assertThat(mProfiles.getPreferenceCount())
-                .isEqualTo(Flags.enableBluetoothSettingsExpressiveDesign() ? 1 : 2);
-        SwitchPreferenceCompat pref = (SwitchPreferenceCompat) mProfiles.getPreference(0);
-        assertThat(pref.getKey())
-            .isNotEqualTo(BluetoothDetailsProfilesController.HIGH_QUALITY_AUDIO_PREF_TAG);
-        assertThat(pref.getTitle()).isEqualTo(
-                mContext.getString(com.android.settingslib.R.string.bluetooth_profile_a2dp));
+
+        List<SwitchPreferenceCompat> switches = getProfileSwitches(false);
+        assertThat(switches).hasSize(1);
+        assertThat(switches.get(0).getKey()).isEqualTo(mA2dpProfile.toString());
     }
 
     @Test
-    public void highQualityAudio_busyDeviceDisablesSwitch() {
+    public void a2dpProfileRemovedAndAddedAgain_audioQualityRowsFollowWithoutDuplicates() {
         setupDevice(makeDefaultDeviceConfig());
-        addA2dpProfileToDevice(true, true, true);
-        when(mCachedDevice.isBusy()).thenReturn(true);
+        addA2dpProfileToDevice(true);
         showScreen(mController);
-        SwitchPreferenceCompat pref = getHighQualityAudioPref();
-        assertThat(pref.isEnabled()).isFalse();
-    }
+        int prefCount = mProfiles.getPreferenceCount();
 
-    @Test
-    public void highQualityAudio_mediaAudioDisabledAndReEnabled() {
-        setupDevice(makeDefaultDeviceConfig());
-        addA2dpProfileToDevice(true, true, true);
-        showScreen(mController);
-        assertThat(mProfiles.getPreferenceCount())
-                .isEqualTo(Flags.enableBluetoothSettingsExpressiveDesign() ? 2 : 3);
-
-        // Disabling media audio should cause the high quality audio switch to disappear, but not
-        // the regular audio one.
-        SwitchPreferenceCompat audioPref =
-                (SwitchPreferenceCompat) mScreen.findPreference(mA2dpProfile.toString());
-        audioPref.performClick();
-        verify(mA2dpProfile).setEnabled(mDevice, false);
-        when(mA2dpProfile.isEnabled(mDevice)).thenReturn(false);
+        mConnectableProfiles.remove(mA2dpProfile);
+        when(mCachedDevice.getRemovedProfiles()).thenReturn(List.of(mA2dpProfile));
         mController.onDeviceAttributesChanged();
-        assertThat(audioPref.isVisible()).isTrue();
-        SwitchPreferenceCompat highQualityAudioPref = getHighQualityAudioPref();
-        assertThat(highQualityAudioPref.isVisible()).isFalse();
 
-        // And re-enabling media audio should make high quality switch to reappear.
-        audioPref.performClick();
-        verify(mA2dpProfile).setEnabled(mDevice, true);
-        when(mA2dpProfile.isEnabled(mDevice)).thenReturn(true);
+        for (String key : AUDIO_QUALITY_PREF_KEYS) {
+            assertThat(mScreen.<Preference>findPreference(key)).isNull();
+        }
+
+        addA2dpProfileToDevice(true);
+        when(mCachedDevice.getRemovedProfiles()).thenReturn(List.of());
         mController.onDeviceAttributesChanged();
-        highQualityAudioPref = getHighQualityAudioPref();
-        assertThat(highQualityAudioPref.isVisible()).isTrue();
+
+        assertThat(mProfiles.getPreferenceCount()).isEqualTo(prefCount);
+        for (String key : AUDIO_QUALITY_PREF_KEYS) {
+            assertThat(countPrefsWithKey(key)).isEqualTo(1);
+        }
     }
 
     @Test
-    public void highQualityAudio_mediaAudioStartsDisabled() {
+    public void a2dpProfileInvisible_removesAudioQualityRows() {
         setupDevice(makeDefaultDeviceConfig());
-        addA2dpProfileToDevice(false, true, true);
+        addA2dpProfileToDevice(true);
+        when(mFeatureProvider.getInvisibleProfilePreferenceKeys(any(), any()))
+                .thenReturn(ImmutableSet.of());
         showScreen(mController);
-        SwitchPreferenceCompat audioPref = mScreen.findPreference(mA2dpProfile.toString());
-        SwitchPreferenceCompat highQualityAudioPref = getHighQualityAudioPref();
-        assertThat(audioPref).isNotNull();
-        assertThat(audioPref.isChecked()).isFalse();
-        assertThat(highQualityAudioPref).isNotNull();
-        assertThat(highQualityAudioPref.isVisible()).isFalse();
+        for (String key : AUDIO_QUALITY_PREF_KEYS) {
+            assertThat(mScreen.<Preference>findPreference(key)).isNotNull();
+        }
+
+        mController.setInvisibleProfiles(List.of("A2DP"));
+
+        for (String key : AUDIO_QUALITY_PREF_KEYS) {
+            assertThat(mScreen.<Preference>findPreference(key)).isNull();
+        }
     }
 
     @Test
@@ -572,7 +565,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
         mController.setInvisibleProfiles(List.of("A2DP"));
         setupDevice(makeDefaultDeviceConfig());
 
-        addA2dpProfileToDevice(true, true, true);
+        addA2dpProfileToDevice(true);
         when(mFeatureProvider.getInvisibleProfilePreferenceKeys(any(), any()))
                 .thenReturn(ImmutableSet.of());
 
@@ -586,7 +579,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
     public void prefKeyNotInBlockingList_showToggle() {
         setupDevice(makeDefaultDeviceConfig());
 
-        addA2dpProfileToDevice(true, true, true);
+        addA2dpProfileToDevice(true);
         when(mFeatureProvider.getInvisibleProfilePreferenceKeys(any(), any()))
                 .thenReturn(ImmutableSet.of());
 
@@ -600,7 +593,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
     public void prefKeyInFeatureProviderBlockingList_hideToggle() {
         setupDevice(makeDefaultDeviceConfig());
 
-        addA2dpProfileToDevice(true, true, true);
+        addA2dpProfileToDevice(true);
         when(mFeatureProvider.getInvisibleProfilePreferenceKeys(any(), any()))
                 .thenReturn(ImmutableSet.of("A2DP"));
 
@@ -614,7 +607,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
     public void prefKeyNotInFeatureProviderBlockingList_showToggle() {
         setupDevice(makeDefaultDeviceConfig());
 
-        addA2dpProfileToDevice(true, true, true);
+        addA2dpProfileToDevice(true);
         when(mFeatureProvider.getInvisibleProfilePreferenceKeys(any(), any()))
                 .thenReturn(ImmutableSet.of("LE_AUDIO"));
 
@@ -628,7 +621,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
     public void classicAudioDeviceWithLeAudio_showLeAudioToggle() {
         setupDevice(makeDefaultDeviceConfig());
         addLeAudioProfileToDevice(false);
-        addA2dpProfileToDevice(false, false, false);
+        addA2dpProfileToDevice(false);
 
         showScreen(mController);
 
@@ -661,7 +654,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
         assertThat(switches.get(0).isVisible()).isFalse();
 
         // Now, add a classic audio profile, making it a dual-mode device.
-        addA2dpProfileToDevice(false, false, false);
+        addA2dpProfileToDevice(false);
         // Trigger a refresh to re-evaluate the profiles.
         mController.onDeviceAttributesChanged();
 
@@ -678,7 +671,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
         setupDevice(makeDefaultDeviceConfig());
         // Initially, it's a dual-mode device.
         addLeAudioProfileToDevice(false);
-        addA2dpProfileToDevice(false, false, false);
+        addA2dpProfileToDevice(false);
 
         showScreen(mController);
 
@@ -747,7 +740,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
         parentCategory.addPreference(mProfiles);
 
         // Add a single profile to the device.
-        addA2dpProfileToDevice(true, false, false);
+        addA2dpProfileToDevice(true);
         when(mFeatureProvider.getInvisibleProfilePreferenceKeys(any(), any()))
                 .thenReturn(ImmutableSet.of());
 
@@ -785,7 +778,7 @@ public class BluetoothDetailsProfilesControllerTest extends BluetoothDetailsCont
         parentCategory.addPreference(mProfiles); // mProfiles is the profiles container
         parentCategory.addPreference(otherPref);
 
-        addA2dpProfileToDevice(true, false, false);
+        addA2dpProfileToDevice(true);
         when(mFeatureProvider.getInvisibleProfilePreferenceKeys(any(), any()))
                 .thenReturn(ImmutableSet.of());
         showScreen(mController);

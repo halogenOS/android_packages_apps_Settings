@@ -64,6 +64,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 /**
  * This class adds switches for toggling the individual profiles that a Bluetooth device
@@ -72,16 +73,21 @@ import java.util.concurrent.atomic.AtomicReference;
 public class BluetoothDetailsProfilesController extends BluetoothDetailsController
         implements Preference.OnPreferenceClickListener,
         LocalBluetoothProfileManager.ServiceListener {
-    public static final String HIGH_QUALITY_AUDIO_PREF_TAG = "A2dpProfileHighQualityAudio";
-
     private static final String TAG = "BtDetailsProfilesCtrl";
 
     private static final String KEY_PROFILES_GROUP = "bluetooth_profiles";
     private static final String KEY_BOTTOM_PREFERENCE = "bottom_preference";
     private static final int ORDINAL = 99;
-    // A profile switch and the three rows that can follow it: HD audio, audio quality and hardware
+    // A profile switch and the three rows that can follow it: codec, audio quality and hardware
     // offload under media audio.
     private static final int ORDERS_PER_PROFILE = 4;
+    // The rows that follow the A2DP switch.
+    private static final List<String> AUDIO_QUALITY_PREF_KEYS =
+            List.of(
+                    BluetoothCodecPreference.KEY,
+                    BluetoothAudioQualityPreference.KEY,
+                    BluetoothLdacBitratePreference.KEY,
+                    BluetoothA2dpHardwareOffloadPreference.KEY);
 
     private static final String ENABLE_DUAL_MODE_AUDIO =
             "persist.bluetooth.enable_dual_mode_audio";
@@ -225,22 +231,6 @@ public class BluetoothDetailsProfilesController extends BluetoothDetailsControll
                     BluetoothProfile.STATE_CONNECTED);
         } else {
             profilePref.setChecked(profile.isEnabled(device));
-        }
-
-        if (profile instanceof A2dpProfile) {
-            A2dpProfile a2dp = (A2dpProfile) profile;
-            TwoStatePreference highQualityPref =
-                    mProfilesContainer.findPreference(HIGH_QUALITY_AUDIO_PREF_TAG);
-            if (highQualityPref != null) {
-                if (a2dp.isEnabled(device) && a2dp.supportsHighQualityAudio(device)) {
-                    highQualityPref.setVisible(true);
-                    highQualityPref.setTitle(a2dp.getHighQualityAudioOptionLabel(device));
-                    highQualityPref.setChecked(a2dp.isHighQualityAudioEnabled(device));
-                    highQualityPref.setEnabled(!mCachedDevice.isBusy());
-                } else {
-                    highQualityPref.setVisible(false);
-                }
-            }
         }
     }
 
@@ -452,36 +442,9 @@ public class BluetoothDetailsProfilesController extends BluetoothDetailsControll
     }
 
     /**
-     * This is a helper method to be called after adding a Preference for a profile. If that
-     * profile happened to be A2dp and the device supports high quality audio, it will add a
-     * separate preference for controlling whether to actually use high quality audio.
-     *
-     * @param profile the profile just added
-     */
-    private void maybeAddHighQualityAudioPref(LocalBluetoothProfile profile) {
-        if (!(profile instanceof A2dpProfile)) {
-            return;
-        }
-        BluetoothDevice device = mCachedDevice.getDevice();
-        A2dpProfile a2dp = (A2dpProfile) profile;
-        if (a2dp.isProfileReady() && a2dp.supportsHighQualityAudio(device)) {
-            TwoStatePreference highQualityAudioPref = new SwitchPreferenceCompat(
-                    mProfilesContainer.getContext());
-            highQualityAudioPref.setKey(HIGH_QUALITY_AUDIO_PREF_TAG);
-            highQualityAudioPref.setOrder(getProfileOrder(a2dp) + 1);
-            highQualityAudioPref.setVisible(false);
-            highQualityAudioPref.setOnPreferenceClickListener(clickedPref -> {
-                boolean enable = ((TwoStatePreference) clickedPref).isChecked();
-                a2dp.setHighQualityAudioEnabled(mCachedDevice.getDevice(), enable);
-                return true;
-            });
-            mProfilesContainer.addPreference(highQualityAudioPref);
-        }
-    }
-
-    /**
-     * Adds the audio quality row, the LDAC bitrate row in its place for a headset on LDAC, and the
-     * hardware offload row under the HD audio switch, after the A2DP switch was added.
+     * Adds the codec row, the audio quality row, the LDAC bitrate row in its place for a headset on
+     * LDAC, and the hardware offload row under the A2DP switch, skipping each row that is already
+     * there.
      */
     private void maybeAddAudioQualityPrefs(LocalBluetoothProfile profile) {
         if (!(profile instanceof A2dpProfile)) {
@@ -490,20 +453,52 @@ public class BluetoothDetailsProfilesController extends BluetoothDetailsControll
         Context context = mProfilesContainer.getContext();
         AudioQualityServiceClient audioQualityClient =
                 AudioQualityClientViewModel.clientOf(mFragment);
-        A2dpProfile a2dp = (A2dpProfile) profile;
-        BluetoothAudioQualityPreference audioQualityPref = new BluetoothAudioQualityPreference(
-                context, audioQualityClient, mCachedDevice.getDevice(), mFragment);
-        audioQualityPref.setOrder(getProfileOrder(a2dp) + 2);
-        mProfilesContainer.addPreference(audioQualityPref);
-        BluetoothLdacBitratePreference ldacBitratePref = new BluetoothLdacBitratePreference(
-                context, audioQualityClient, mCachedDevice.getDevice(), mFragment);
-        ldacBitratePref.setOrder(getProfileOrder(a2dp) + 2);
-        mProfilesContainer.addPreference(ldacBitratePref);
-        BluetoothA2dpHardwareOffloadPreference hardwareOffloadPref =
-                new BluetoothA2dpHardwareOffloadPreference(context, audioQualityClient,
-                        mCachedDevice.getDevice(), mFragment);
-        hardwareOffloadPref.setOrder(getProfileOrder(a2dp) + 3);
-        mProfilesContainer.addPreference(hardwareOffloadPref);
+        BluetoothDevice device = mCachedDevice.getDevice();
+        int a2dpOrder = getProfileOrder(profile);
+        addPrefIfMissing(
+                BluetoothCodecPreference.KEY,
+                a2dpOrder + 1,
+                () -> new BluetoothCodecPreference(context, audioQualityClient, device, mFragment));
+        addPrefIfMissing(
+                BluetoothAudioQualityPreference.KEY,
+                a2dpOrder + 2,
+                () ->
+                        new BluetoothAudioQualityPreference(
+                                context, audioQualityClient, device, mFragment));
+        addPrefIfMissing(
+                BluetoothLdacBitratePreference.KEY,
+                a2dpOrder + 2,
+                () ->
+                        new BluetoothLdacBitratePreference(
+                                context, audioQualityClient, device, mFragment));
+        addPrefIfMissing(
+                BluetoothA2dpHardwareOffloadPreference.KEY,
+                a2dpOrder + 3,
+                () ->
+                        new BluetoothA2dpHardwareOffloadPreference(
+                                context, audioQualityClient, device, mFragment));
+    }
+
+    /** Removes the rows that {@link #maybeAddAudioQualityPrefs} adds under the A2DP switch. */
+    private void maybeRemoveAudioQualityPrefs(LocalBluetoothProfile profile) {
+        if (!(profile instanceof A2dpProfile)) {
+            return;
+        }
+        for (String key : AUDIO_QUALITY_PREF_KEYS) {
+            Preference pref = mProfilesContainer.findPreference(key);
+            if (pref != null) {
+                mProfilesContainer.removePreference(pref);
+            }
+        }
+    }
+
+    private void addPrefIfMissing(String key, int order, Supplier<Preference> createPref) {
+        if (mProfilesContainer.findPreference(key) != null) {
+            return;
+        }
+        Preference pref = createPref.get();
+        pref.setOrder(order);
+        mProfilesContainer.addPreference(pref);
     }
 
     private static int getProfileOrder(LocalBluetoothProfile profile) {
@@ -581,6 +576,13 @@ public class BluetoothDetailsProfilesController extends BluetoothDetailsControll
     }
 
     private void refreshUi() {
+        Set<String> additionalInvisibleProfiles = mAdditionalInvisibleProfiles.get();
+        HashSet<String> combinedInvisibleProfiles = new HashSet<>(mInvisibleProfiles);
+        if (additionalInvisibleProfiles != null) {
+            combinedInvisibleProfiles.addAll(additionalInvisibleProfiles);
+        }
+        Log.i(TAG, "Invisible profiles: " + combinedInvisibleProfiles);
+
         for (LocalBluetoothProfile profile : getProfiles()) {
             if (profile == null || !profile.isProfileReady()) {
                 continue;
@@ -589,7 +591,12 @@ public class BluetoothDetailsProfilesController extends BluetoothDetailsControll
             if (pref == null) {
                 pref = createProfilePreference(mProfilesContainer.getContext(), profile);
                 mProfilesContainer.addPreference(pref);
-                maybeAddHighQualityAudioPref(profile);
+            }
+            // The rows under a hidden switch are removed, since each of them shows itself whenever
+            // the quality it collects offers a setting.
+            if (combinedInvisibleProfiles.contains(profile.toString())) {
+                maybeRemoveAudioQualityPrefs(profile);
+            } else {
                 maybeAddAudioQualityPrefs(profile);
             }
             refreshProfilePreference(pref, profile);
@@ -600,14 +607,9 @@ public class BluetoothDetailsProfilesController extends BluetoothDetailsControll
             if (pref != null) {
                 mProfilesContainer.removePreference(pref);
             }
+            maybeRemoveAudioQualityPrefs(removedProfile);
         }
 
-        Set<String> additionalInvisibleProfiles = mAdditionalInvisibleProfiles.get();
-        HashSet<String> combinedInvisibleProfiles = new HashSet<>(mInvisibleProfiles);
-        if (additionalInvisibleProfiles != null) {
-            combinedInvisibleProfiles.addAll(additionalInvisibleProfiles);
-        }
-        Log.i(TAG, "Invisible profiles: " + combinedInvisibleProfiles);
         boolean hasVisibleProfile = false;
         for (int i = 0; i < mProfilesContainer.getPreferenceCount(); ++i) {
             Preference pref = mProfilesContainer.getPreference(i);
