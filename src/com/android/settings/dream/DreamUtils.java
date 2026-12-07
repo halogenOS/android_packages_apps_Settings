@@ -15,7 +15,10 @@
  */
 package com.android.settings.dream;
 
+import android.content.Context;
 import android.content.res.Resources;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
 
 import com.android.settings.R;
 
@@ -42,21 +45,22 @@ public class DreamUtils {
                         : R.array.when_to_start_screensaver_values_no_battery);
     }
 
-    /** Returns the when-to-dream options the device offers. */
-    public static int[] getWhenToDreamOptions(Resources resources) {
-        return Arrays.stream(getWhenToDreamKeys(resources))
-                .filter(key -> isWhenToDreamOffered(resources, key))
+    public static int[] getWhenToDreamOptions(Context context) {
+        final boolean posturingSupported = isPosturingSupported(context);
+        return Arrays.stream(getWhenToDreamKeys(context.getResources()))
+                .filter(key -> isWhenToDreamOffered(key, posturingSupported))
                 .mapToInt(DreamSettings::getSettingFromPrefKey)
                 .toArray();
     }
 
-    /**
-     * Whether the device offers the when-to-dream option with this key. Starting while postured
-     * is offered where config_posturing_supported says the device detects posture.
-     */
-    static boolean isWhenToDreamOffered(Resources resources, String key) {
-        return !DreamSettings.WHILE_POSTURED_ONLY.equals(key)
-                || resources.getBoolean(R.bool.config_posturing_supported);
+    public static boolean isPosturingSupported(Context context) {
+        final SensorManager sensorManager = context.getSystemService(SensorManager.class);
+        return sensorManager != null
+                && sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null;
+    }
+
+    static boolean isWhenToDreamOffered(String key, boolean posturingSupported) {
+        return posturingSupported || !DreamSettings.WHILE_POSTURED_ONLY.equals(key);
     }
 
     /**

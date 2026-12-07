@@ -29,7 +29,6 @@ public class BootBroadcastReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         final DreamBackend dreamBackend = DreamBackend.getInstance(context);
-        dreamBackend.resolveMissingWhenToDream(
-                DreamUtils.getWhenToDreamOptions(context.getResources()));
+        dreamBackend.resolveMissingWhenToDream(DreamUtils.getWhenToDreamOptions(context));
     }
 }

@@ -32,6 +32,7 @@ import androidx.annotation.Nullable;
 import androidx.preference.PreferenceScreen;
 
 import com.android.settings.R;
+import com.android.settings.dream.DreamUtils;
 import com.android.settings.dream.RadioButtonPickerExtraSwitchController;
 import com.android.settings.widget.RadioButtonPickerFragment;
 import com.android.settingslib.widget.CandidateInfo;
@@ -112,7 +113,7 @@ public class WhenToStartHubPicker extends RadioButtonPickerFragment {
         }
 
         final boolean supportAutoShowWhilePostured =
-                getResources().getBoolean(R.bool.config_posturing_supported);
+                DreamUtils.isPosturingSupported(mContext);
         for (int i = 0; i < entries.length; i++) {
             final String key = values[i];
             if (key.equals(SHOW_WHILE_CHARGING_AND_UPRIGHT) && !supportAutoShowWhilePostured) {

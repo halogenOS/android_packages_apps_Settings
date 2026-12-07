@@ -17,10 +17,18 @@
 package com.android.settings.dream;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.content.Context;
 import android.content.res.Resources;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
+
+import androidx.test.core.app.ApplicationProvider;
 
 import com.android.settings.R;
 import com.android.settingslib.dream.DreamBackend;
@@ -29,6 +37,7 @@ import com.google.testing.junit.testparameterinjector.TestParameter;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestParameterInjector;
+import org.robolectric.shadows.ShadowSensor;
 
 import java.util.Set;
 
@@ -103,12 +112,61 @@ public class DreamUtilsTest {
         when(resources.getStringArray(testCase.keysResId))
                 .thenReturn(keys);
 
-        int[] actual = DreamUtils.getWhenToDreamOptions(resources);
+        int[] actual = DreamUtils.getWhenToDreamOptions(contextWith(resources));
 
         assertThat(actual).hasLength(3);
         assertThat(actual[0]).isEqualTo(DreamBackend.WHILE_CHARGING);
         assertThat(actual[1]).isEqualTo(DreamBackend.WHILE_DOCKED);
         assertThat(actual[2]).isEqualTo(DreamBackend.NEVER);
+    }
+
+    @Test
+    public void getWhenToDreamOptions_withAccelerometer_offersPostured(
+            @TestParameter BatteryConfigTestCase testCase) {
+        Context context = contextWith(resourcesWithPosturedKey(testCase));
+        addAccelerometer(context);
+
+        int[] actual = DreamUtils.getWhenToDreamOptions(context);
+
+        assertThat(actual).asList().containsExactly(
+                DreamBackend.WHILE_CHARGING, DreamBackend.WHILE_POSTURED, DreamBackend.NEVER)
+                .inOrder();
+    }
+
+    @Test
+    public void getWhenToDreamOptions_withoutAccelerometer_omitsPostured(
+            @TestParameter BatteryConfigTestCase testCase) {
+        Context context = contextWith(resourcesWithPosturedKey(testCase));
+
+        int[] actual = DreamUtils.getWhenToDreamOptions(context);
+
+        assertThat(actual).asList().containsExactly(
+                DreamBackend.WHILE_CHARGING, DreamBackend.NEVER).inOrder();
+    }
+
+    @Test
+    public void isPosturingSupported_withAccelerometer_returnsTrue() {
+        Context context = ApplicationProvider.getApplicationContext();
+        addAccelerometer(context);
+
+        assertThat(DreamUtils.isPosturingSupported(context)).isTrue();
+    }
+
+    @Test
+    public void isPosturingSupported_withoutAccelerometer_returnsFalse() {
+        Context context = ApplicationProvider.getApplicationContext();
+
+        assertThat(DreamUtils.isPosturingSupported(context)).isFalse();
+    }
+
+    @Test
+    public void isWhenToDreamOffered_postured_followsPosturingSupport() {
+        assertThat(DreamUtils.isWhenToDreamOffered(DreamSettings.WHILE_POSTURED_ONLY, true))
+                .isTrue();
+        assertThat(DreamUtils.isWhenToDreamOffered(DreamSettings.WHILE_POSTURED_ONLY, false))
+                .isFalse();
+        assertThat(DreamUtils.isWhenToDreamOffered(DreamSettings.WHILE_CHARGING_ONLY, false))
+                .isTrue();
     }
 
     @Test
@@ -141,5 +199,29 @@ public class DreamUtilsTest {
         Set<String> actual = DreamUtils.getLowLightBehaviors(resources);
 
         assertThat(actual).isEmpty();
+    }
+
+    private static Resources resourcesWithPosturedKey(BatteryConfigTestCase testCase) {
+        Resources resources = mock(Resources.class);
+        when(resources.getBoolean(
+                com.android.internal.R.bool.config_dreamsEnabledOnBattery))
+                .thenReturn(testCase.batteryEnabled);
+        when(resources.getStringArray(testCase.keysResId)).thenReturn(new String[]{
+                DreamSettings.WHILE_CHARGING_ONLY,
+                DreamSettings.WHILE_POSTURED_ONLY,
+                DreamSettings.NEVER_DREAM
+        });
+        return resources;
+    }
+
+    private static Context contextWith(Resources resources) {
+        Context context = spy(ApplicationProvider.getApplicationContext());
+        doReturn(resources).when(context).getResources();
+        return context;
+    }
+
+    private static void addAccelerometer(Context context) {
+        shadowOf(context.getSystemService(SensorManager.class))
+                .addSensor(ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER));
     }
 }

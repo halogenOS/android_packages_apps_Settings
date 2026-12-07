@@ -87,7 +87,7 @@ class DreamSettingsApiScreen :
         override val externalType: EType<Int> = EType.Int
 
         override suspend fun getOptions(context: Context): List<Pair<SafetyAnnotated<Int>, SafetyAnnotated<String>>> {
-            val validValues = DreamUtils.getWhenToDreamOptions(context.resources).toSet()
+            val validValues = DreamUtils.getWhenToDreamOptions(context).toSet()
             return WhenToDream.entries
                 .filter { it.asApiValue in validValues }
                 .map { it.asApiValue.safe() to context.getString(it.purpose).safe() }

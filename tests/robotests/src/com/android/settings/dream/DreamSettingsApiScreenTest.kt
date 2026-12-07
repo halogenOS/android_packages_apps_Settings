@@ -17,6 +17,8 @@
 package com.android.settings.dream
 
 import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -38,7 +40,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestParameterInjector
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSensor
+import org.robolectric.shadows.ShadowSensorManager
 
 @Config(shadows = [SettingsShadowResources::class])
 @RunWith(RobolectricTestParameterInjector::class)
@@ -68,10 +73,7 @@ class DreamSettingsApiScreenTest {
                 "never"
             )
         )
-        SettingsShadowResources.overrideResource(
-            R.bool.config_posturing_supported,
-            true
-        )
+        addAccelerometer()
     }
 
     @Test
@@ -193,7 +195,7 @@ class DreamSettingsApiScreenTest {
 
     @Test
     @EnableFlags(Flags.FLAG_CATALYST_MIGRATION_26Q2)
-    fun getWhenToDreamOptions_filtersOptionsBasedOnConfig() {
+    fun getWhenToDreamOptions_filtersOptionsBasedOnAccelerometer() {
         SettingsShadowResources.overrideResource(
             com.android.internal.R.bool.config_dreamsEnabledOnBattery,
             true
@@ -208,11 +210,8 @@ class DreamSettingsApiScreenTest {
             )
         )
 
-        // Case 1: Posturing not supported
-        SettingsShadowResources.overrideResource(
-            R.bool.config_posturing_supported,
-            false
-        )
+        // Case 1: No accelerometer
+        ShadowSensorManager.reset()
 
         var options = runBlocking { tester.getPreferenceOptions<Int>(
             DreamSettingsApiScreen.PREF_KEY_WHEN_TO_DREAM
@@ -228,11 +227,8 @@ class DreamSettingsApiScreenTest {
             DreamSettingsApiScreen.WhenToDream.NEVER.asApiValue
         )
 
-        // Case 2: Posturing supported
-        SettingsShadowResources.overrideResource(
-            R.bool.config_posturing_supported,
-            true
-        )
+        // Case 2: Accelerometer present
+        addAccelerometer()
 
         options = runBlocking { tester.getPreferenceOptions<Int>(
             DreamSettingsApiScreen.PREF_KEY_WHEN_TO_DREAM
@@ -312,6 +308,11 @@ class DreamSettingsApiScreenTest {
             DreamSettingsApiScreen.WhenToDream.WHILE_DOCKED.asApiValue,
             DreamSettingsApiScreen.WhenToDream.NEVER.asApiValue
         )
+    }
+
+    private fun addAccelerometer() {
+        shadowOf(context.getSystemService(SensorManager::class.java))
+            .addSensor(ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER))
     }
 
     private fun setDreamSettings(

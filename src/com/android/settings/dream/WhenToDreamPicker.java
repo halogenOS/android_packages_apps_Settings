@@ -92,9 +92,10 @@ public class WhenToDreamPicker extends RadioButtonPickerFragment {
             throw new IllegalArgumentException("Entries and values must be of the same length.");
         }
 
+        final boolean posturingSupported = DreamUtils.isPosturingSupported(mContext);
         for (int i = 0; i < entries.length; i++) {
             final String key = values[i];
-            if (!DreamUtils.isWhenToDreamOffered(getResources(), key)) {
+            if (!DreamUtils.isWhenToDreamOffered(key, posturingSupported)) {
                 continue;
             }
             candidates.add(new WhenToDreamCandidateInfo(entries[i], key));
