@@ -18,6 +18,7 @@ package com.android.settings.system
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemProperties
 import android.os.SystemUpdateManager
 import android.os.UserManager
 import android.util.Log
@@ -30,6 +31,10 @@ import androidx.preference.PreferenceScreen
 import com.android.settings.R
 import com.android.settings.core.BasePreferenceController
 import com.android.settingslib.spaprivileged.framework.common.userManager
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 open class SystemUpdatePreferenceController(context: Context, preferenceKey: String) :
@@ -99,12 +104,31 @@ open class SystemUpdatePreferenceController(context: Context, preferenceKey: Str
         return getReleaseVersionSummary()
     }
 
-    private fun getReleaseVersionSummary(): String = mContext.getString(
-        R.string.android_version_summary,
-        Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY,
-    )
+    private fun getReleaseVersionSummary(): String {
+        val customVersion = SystemProperties.get("ro.custom.display.version", "")
+        if (customVersion.isNotEmpty()) {
+            if (Build.TIME > 0L) {
+                val buildTimestamp = BUILD_TIMESTAMP_FORMAT.format(Instant.ofEpochMilli(Build.TIME))
+                return mContext.getString(
+                    R.string.system_update_custom_version_summary,
+                    customVersion,
+                    buildTimestamp,
+                )
+            }
+            return mContext.getString(
+                R.string.system_update_custom_version_summary_undated,
+                customVersion,
+            )
+        }
+        return mContext.getString(
+            R.string.android_version_summary,
+            Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY,
+        )
+    }
 
     companion object {
         private const val TAG = "SysUpdatePrefContr"
+        private val BUILD_TIMESTAMP_FORMAT =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT).withZone(ZoneOffset.UTC)
     }
 }
